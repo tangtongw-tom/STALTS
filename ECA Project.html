@@ -1,0 +1,1973 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ECA Swim SOP Dashboard v2.0</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+/* ─── RESET & BASE ─── */
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+:root {
+  --navy:    #0A1628;
+  --navy2:   #112040;
+  --navy3:   #1B3260;
+  --blue:    #1A6FC4;
+  --cyan:    #00C9D4;
+  --teal:    #0D8A8F;
+  --aqua:    #00E5FF;
+  --amber:   #FFB020;
+  --green:   #22C55E;
+  --red:     #EF4444;
+  --purple:  #A855F7;
+  --gray:    #94A3B8;
+  --light:   #E2E8F0;
+  --white:   #FFFFFF;
+  --card:    rgba(255,255,255,0.04);
+  --border:  rgba(255,255,255,0.08);
+  --glow:    0 0 40px rgba(0,201,212,0.15);
+  --font-h:  'Bebas Neue', sans-serif;
+  --font-b:  'DM Sans', sans-serif;
+  --font-m:  'DM Mono', monospace;
+}
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--font-b);
+  background: var(--navy);
+  color: var(--light);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+body::before {
+  content:''; position:fixed; inset:0; z-index:0;
+  background:
+    radial-gradient(ellipse 80% 50% at 20% 0%, rgba(0,201,212,0.12) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 60% at 80% 100%, rgba(26,111,196,0.15) 0%, transparent 60%),
+    linear-gradient(180deg, #0A1628 0%, #0D1E3A 100%);
+  pointer-events:none;
+}
+
+/* ─── LAYOUT ─── */
+.wrapper { position:relative; z-index:1; display:flex; min-height:100vh; }
+
+/* ─── SIDEBAR ─── */
+.sidebar {
+  width: 220px; min-height:100vh; flex-shrink:0;
+  background: rgba(10,22,40,0.9);
+  border-right: 1px solid var(--border);
+  backdrop-filter: blur(20px);
+  position: sticky; top:0; height:100vh;
+  display:flex; flex-direction:column;
+  overflow:hidden;
+}
+.logo { padding: 24px 20px 18px; border-bottom: 1px solid var(--border); }
+.logo-icon { font-size:26px; margin-bottom:5px; }
+.logo-name { font-family:var(--font-h); font-size:20px; letter-spacing:2px; color:var(--cyan); line-height:1; }
+.logo-sub { font-size:10px; color:var(--gray); margin-top:3px; }
+.nav { flex:1; padding:12px 0; overflow-y:auto; }
+.nav-item {
+  display:flex; align-items:center; gap:10px;
+  padding: 10px 20px; cursor:pointer;
+  font-size:13px; font-weight:500;
+  color:var(--gray); transition: all .2s;
+  border-left: 3px solid transparent;
+  user-select:none;
+}
+.nav-item:hover { color:var(--light); background:var(--card); }
+.nav-item.active { color:var(--cyan); background:rgba(0,201,212,0.08); border-left-color:var(--cyan); }
+.nav-item .icon { font-size:15px; width:18px; text-align:center; }
+.nav-group { padding: 6px 20px 3px; font-size:10px; letter-spacing:2px; color:rgba(148,163,184,0.45); text-transform:uppercase; margin-top:6px; }
+.sidebar-footer { padding:16px 20px; border-top:1px solid var(--border); font-size:10px; color:var(--gray); line-height:1.8; }
+
+/* Role Badge */
+.role-badge {
+  display:inline-flex; align-items:center; gap:5px;
+  padding:3px 8px; border-radius:6px; font-size:10px; font-weight:700;
+  margin-top:6px; letter-spacing:.5px;
+}
+.role-badge.admin { background:rgba(168,85,247,.2); color:var(--purple); }
+.role-badge.coach { background:rgba(0,201,212,.15); color:var(--cyan); }
+.role-badge.viewer { background:rgba(148,163,184,.15); color:var(--gray); }
+
+/* ─── MAIN ─── */
+.main { flex:1; padding:28px 32px; max-width:calc(100vw - 220px); }
+.page { display:none; animation: fadeUp .3s ease; }
+.page.active { display:block; }
+@keyframes fadeUp {
+  from { opacity:0; transform:translateY(10px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+
+/* ─── HEADER ─── */
+.page-header { margin-bottom:24px; }
+.page-title { font-family:var(--font-h); font-size:36px; letter-spacing:3px; color:var(--white); line-height:1; }
+.page-title span { color:var(--cyan); }
+.page-sub { color:var(--gray); font-size:13px; margin-top:5px; }
+.breadcrumb { font-size:11px; color:var(--gray); margin-bottom:6px; }
+.breadcrumb span { color:var(--cyan); }
+
+/* ─── HEADER ACTIONS ─── */
+.page-header-row { display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:24px; }
+.header-actions { display:flex; gap:8px; }
+
+/* ─── BUTTONS ─── */
+.btn {
+  display:inline-flex; align-items:center; gap:6px;
+  padding:8px 16px; border-radius:8px; border:none;
+  font-family:var(--font-b); font-size:12px; font-weight:600;
+  cursor:pointer; transition:all .2s; letter-spacing:.3px;
+}
+.btn-primary { background:var(--cyan); color:var(--navy); }
+.btn-primary:hover { background:var(--aqua); transform:translateY(-1px); }
+.btn-secondary { background:var(--card); color:var(--light); border:1px solid var(--border); }
+.btn-secondary:hover { border-color:var(--cyan); color:var(--cyan); }
+.btn-danger { background:rgba(239,68,68,.15); color:var(--red); border:1px solid rgba(239,68,68,.3); }
+.btn-danger:hover { background:rgba(239,68,68,.25); }
+.btn-amber { background:rgba(255,176,32,.15); color:var(--amber); border:1px solid rgba(255,176,32,.3); }
+.btn-amber:hover { background:rgba(255,176,32,.25); }
+.btn-sm { padding:5px 11px; font-size:11px; }
+.btn-icon { width:30px; height:30px; padding:0; border-radius:7px; justify-content:center; }
+
+/* ─── STAT CARDS ─── */
+.stats-row { display:grid; gap:14px; margin-bottom:24px; }
+.stats-row.cols-4 { grid-template-columns: repeat(4,1fr); }
+.stats-row.cols-3 { grid-template-columns: repeat(3,1fr); }
+.stats-row.cols-2 { grid-template-columns: repeat(2,1fr); }
+.stat-card {
+  background:var(--card); border:1px solid var(--border);
+  border-radius:14px; padding:18px 20px;
+  position:relative; overflow:hidden; transition: transform .2s, box-shadow .2s;
+}
+.stat-card:hover { transform:translateY(-2px); box-shadow:var(--glow); }
+.stat-card::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; background:var(--accent, var(--cyan)); }
+.stat-card.amber::before { --accent:var(--amber); }
+.stat-card.green::before { --accent:var(--green); }
+.stat-card.blue::before  { --accent:var(--blue); }
+.stat-card.red::before   { --accent:var(--red); }
+.stat-card.purple::before { --accent:var(--purple); }
+.stat-label { font-size:10px; text-transform:uppercase; letter-spacing:1.5px; color:var(--gray); }
+.stat-val { font-family:var(--font-h); font-size:38px; letter-spacing:1px; color:var(--white); line-height:1.1; margin:5px 0 2px; }
+.stat-val.cyan { color:var(--cyan); }
+.stat-val.amber { color:var(--amber); }
+.stat-val.green { color:var(--green); }
+.stat-val.red   { color:var(--red); }
+.stat-val.purple { color:var(--purple); }
+.stat-note { font-size:11px; color:var(--gray); }
+.stat-icon { position:absolute; right:16px; top:16px; font-size:26px; opacity:.25; }
+
+/* ─── CARDS ─── */
+.card {
+  background:var(--card); border:1px solid var(--border);
+  border-radius:14px; padding:22px; margin-bottom:18px;
+}
+.card-title {
+  font-family:var(--font-h); font-size:19px; letter-spacing:2px;
+  color:var(--white); margin-bottom:14px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+}
+.badge {
+  font-family:var(--font-b); font-size:10px; font-weight:600;
+  padding:3px 9px; border-radius:20px; letter-spacing:1px;
+  background:rgba(0,201,212,0.15); color:var(--cyan);
+}
+.badge.amber { background:rgba(255,176,32,0.15); color:var(--amber); }
+.badge.green { background:rgba(34,197,94,0.15);  color:var(--green); }
+.badge.red   { background:rgba(239,68,68,0.15);   color:var(--red); }
+.badge.purple { background:rgba(168,85,247,0.15); color:var(--purple); }
+
+/* ─── TABLE ─── */
+.tbl { width:100%; border-collapse:collapse; font-size:13px; }
+.tbl th {
+  background:rgba(0,201,212,0.08); color:var(--cyan);
+  font-size:10px; text-transform:uppercase; letter-spacing:1px;
+  padding:9px 12px; text-align:left; font-weight:600;
+  border-bottom:1px solid var(--border);
+}
+.tbl td { padding:10px 12px; border-bottom:1px solid rgba(255,255,255,0.04); color:var(--light); vertical-align:middle; }
+.tbl tr:last-child td { border-bottom:none; }
+.tbl tr:hover td { background:rgba(255,255,255,0.03); }
+.tbl .mono { font-family:var(--font-m); font-size:11px; }
+
+/* Editable inline */
+.editable {
+  cursor:pointer; border-bottom:1px dashed transparent;
+  transition: border-color .2s; padding:2px 4px; border-radius:3px;
+}
+.editable:hover { border-bottom-color:var(--cyan); background:rgba(0,201,212,.06); }
+.inline-input {
+  background:rgba(0,201,212,.1); border:1px solid var(--cyan);
+  color:var(--white); font-family:var(--font-b); font-size:13px;
+  padding:3px 7px; border-radius:5px; outline:none; width:100%;
+}
+.inline-select {
+  background:var(--navy2); border:1px solid var(--cyan);
+  color:var(--white); font-family:var(--font-b); font-size:12px;
+  padding:3px 7px; border-radius:5px; outline:none;
+}
+
+/* ─── PHASE TIMELINE ─── */
+.phase-row { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:18px; }
+.phase-card {
+  background:var(--card); border:1px solid var(--border);
+  border-radius:12px; padding:18px; cursor:pointer;
+  transition:all .25s; position:relative; overflow:hidden;
+}
+.phase-card:hover, .phase-card.active-phase { border-color:var(--cyan); box-shadow:0 0 20px rgba(0,201,212,0.2); }
+.phase-num { font-family:var(--font-h); font-size:44px; color:rgba(0,201,212,0.13); position:absolute; right:10px; top:6px; line-height:1; }
+.phase-tag { font-size:10px; font-weight:700; letter-spacing:2px; text-transform:uppercase; color:var(--cyan); margin-bottom:5px; }
+.phase-name { font-size:14px; font-weight:700; color:var(--white); margin-bottom:3px; }
+.phase-sessions { font-size:11px; color:var(--gray); margin-bottom:10px; }
+.phase-skills { font-size:12px; color:var(--light); line-height:1.9; }
+.phase-skills li { list-style:none; display:flex; align-items:flex-start; gap:5px; }
+.phase-skills li::before { content:"✓"; color:var(--green); font-weight:700; flex-shrink:0; }
+.dist-badge { display:inline-block; margin-top:8px; padding:3px 10px; border-radius:20px; background:rgba(0,201,212,0.12); color:var(--cyan); font-size:11px; font-weight:600; }
+
+/* ─── RUBRIC ─── */
+.rubric-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+.rubric-card { background:var(--card); border:1px solid var(--border); border-radius:12px; overflow:hidden; }
+.rubric-head { padding:12px 16px; font-family:var(--font-h); font-size:16px; letter-spacing:2px; background:linear-gradient(135deg,rgba(0,201,212,0.18),rgba(26,111,196,0.1)); border-bottom:1px solid var(--border); color:var(--white); }
+.rubric-item { padding:10px 16px; border-bottom:1px solid rgba(255,255,255,0.04); }
+.rubric-item:last-child { border-bottom:none; }
+.rubric-label { font-size:12px; font-weight:600; color:var(--light); margin-bottom:5px; }
+.score-bar { display:flex; gap:3px; }
+.score-pip { flex:1; height:5px; border-radius:3px; background:rgba(255,255,255,0.09); }
+.score-pip.filled { background:var(--cyan); }
+.score-range { font-size:10px; color:var(--gray); margin-top:3px; }
+
+/* ─── PROGRESS TRACKER ─── */
+.student-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:12px; }
+.student-card {
+  background:var(--card); border:1px solid var(--border);
+  border-radius:12px; padding:14px; transition:all .2s; position:relative;
+}
+.student-card:hover { border-color:rgba(0,201,212,0.35); }
+.student-card .edit-btn {
+  position:absolute; top:10px; right:10px;
+  width:24px; height:24px; border-radius:5px; border:1px solid var(--border);
+  background:var(--card); cursor:pointer; font-size:11px;
+  display:flex; align-items:center; justify-content:center; opacity:0; transition:.2s;
+}
+.student-card:hover .edit-btn { opacity:1; }
+.student-name { font-weight:700; color:var(--white); margin-bottom:10px; font-size:13px; padding-right:28px; }
+.progress-row { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; font-size:11px; }
+.progress-key { color:var(--gray); }
+.progress-bar-wrap { flex:1; margin:0 8px; height:4px; background:rgba(255,255,255,0.07); border-radius:2px; overflow:hidden; }
+.progress-bar-fill { height:100%; border-radius:2px; background:var(--cyan); transition:width .6s ease; }
+.progress-bar-fill.green { background:var(--green); }
+.progress-bar-fill.amber { background:var(--amber); }
+.progress-val { font-family:var(--font-m); font-size:10px; color:var(--cyan); }
+.status-badge { display:inline-block; margin-top:8px; padding:3px 8px; border-radius:5px; font-size:10px; font-weight:700; letter-spacing:.5px; }
+.status-badge.pass   { background:rgba(34,197,94,.13); color:var(--green); }
+.status-badge.retry  { background:rgba(255,176,32,.13); color:var(--amber); }
+.status-badge.fail   { background:rgba(239,68,68,.13); color:var(--red); }
+.status-badge.active { background:rgba(0,201,212,.13); color:var(--cyan); }
+
+/* ─── KPI ─── */
+.kpi-row { display:grid; grid-template-columns:repeat(2,1fr); gap:14px; }
+.kpi-card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:18px; }
+.kpi-title { font-size:12px; font-weight:700; color:var(--white); margin-bottom:14px; text-transform:uppercase; letter-spacing:1px; }
+.kpi-item { display:flex; align-items:center; gap:10px; margin-bottom:12px; }
+.kpi-icon { font-size:18px; width:28px; text-align:center; }
+.kpi-text { flex:1; }
+.kpi-name { font-size:12px; color:var(--light); margin-bottom:3px; }
+.kpi-target { font-size:10px; color:var(--gray); }
+.kpi-meter { width:70px; }
+.kpi-pct { font-family:var(--font-m); font-size:13px; font-weight:600; color:var(--green); text-align:right; margin-bottom:2px; }
+.kpi-bar { height:3px; background:rgba(255,255,255,0.07); border-radius:2px; overflow:hidden; }
+.kpi-bar-fill { height:100%; background:var(--green); border-radius:2px; }
+
+/* ─── QC ─── */
+.qc-list { display:flex; flex-direction:column; gap:8px; }
+.qc-item {
+  display:flex; align-items:center; gap:12px;
+  background:rgba(255,255,255,0.03); border:1px solid var(--border);
+  border-radius:9px; padding:12px 16px; cursor:pointer; transition:all .2s;
+}
+.qc-item:hover { border-color:rgba(0,201,212,.3); }
+.qc-check { width:20px; height:20px; border-radius:5px; border:2px solid var(--border); display:flex; align-items:center; justify-content:center; flex-shrink:0; transition:all .2s; font-size:12px; }
+.qc-item.checked .qc-check { background:var(--green); border-color:var(--green); }
+.qc-info { flex:1; }
+.qc-name { font-size:12px; font-weight:600; color:var(--white); }
+.qc-desc { font-size:11px; color:var(--gray); margin-top:2px; }
+.qc-score { font-family:var(--font-m); font-size:12px; color:var(--cyan); font-weight:600; }
+.qc-total { display:flex; justify-content:space-between; align-items:center; padding:14px 16px; border-top:1px solid var(--border); background:rgba(0,201,212,.04); border-radius:0 0 12px 12px; font-weight:700; }
+.qc-total-label { font-size:12px; color:var(--light); }
+.qc-total-val { font-family:var(--font-h); font-size:26px; color:var(--cyan); }
+.qc-pass-badge { padding:5px 14px; border-radius:7px; font-size:11px; font-weight:700; background:rgba(34,197,94,.13); color:var(--green); }
+
+/* ─── CHART ─── */
+.chart-wrap { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:20px; margin-bottom:18px; }
+.chart-title { font-family:var(--font-h); font-size:16px; letter-spacing:2px; color:var(--white); margin-bottom:16px; }
+.charts-2col { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+.canvas-wrap { position:relative; height:200px; }
+
+/* ─── ASSESSMENT ─── */
+.assess-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:14px; margin-bottom:18px; }
+.assess-card { background:var(--card); border:1px solid var(--border); border-radius:12px; overflow:hidden; }
+.assess-head { padding:12px 16px; font-size:12px; font-weight:700; letter-spacing:1px; text-transform:uppercase; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); }
+.assess-head.baseline { color:var(--teal); background:rgba(13,138,143,.09); }
+.assess-head.midterm  { color:var(--amber); background:rgba(255,176,32,.07); }
+.assess-head.final    { color:var(--cyan); background:rgba(0,201,212,.07); }
+.assess-body { padding:14px 16px; }
+.skill-row { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+.skill-name { font-size:12px; color:var(--light); }
+.stars { display:flex; gap:3px; }
+.star { width:24px; height:24px; border-radius:5px; border:1px solid var(--border); display:flex; align-items:center; justify-content:center; font-size:10px; cursor:pointer; transition:all .15s; color:var(--gray); }
+.star.on { background:var(--amber); border-color:var(--amber); color:var(--navy); }
+.skill-total { font-family:var(--font-m); font-size:11px; color:var(--cyan); }
+
+/* ─── GRAD ─── */
+.grad-row { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+.grad-card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:18px; }
+.grad-stroke { font-family:var(--font-h); font-size:20px; color:var(--white); margin-bottom:12px; }
+.grad-req { display:flex; align-items:center; gap:8px; margin-bottom:8px; font-size:12px; }
+.grad-req .tick { color:var(--green); font-size:14px; flex-shrink:0; }
+.grad-req .info { color:var(--light); }
+.grad-req .detail { font-size:10px; color:var(--gray); margin-top:1px; }
+
+/* ─── SCROLLBAR ─── */
+::-webkit-scrollbar { width:5px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+
+/* ─── CHIPS ─── */
+.chip { display:inline-block; padding:2px 8px; border-radius:4px; font-size:10px; font-weight:600; background:rgba(0,201,212,.11); color:var(--cyan); margin:2px; }
+.chip.amber { background:rgba(255,176,32,.11); color:var(--amber); }
+.chip.green { background:rgba(34,197,94,.11); color:var(--green); }
+.chip.red   { background:rgba(239,68,68,.11); color:var(--red); }
+.chip.purple { background:rgba(168,85,247,.11); color:var(--purple); }
+
+.divider { border:none; border-top:1px solid var(--border); margin:18px 0; }
+
+/* ─── TAB ─── */
+.tab-row { display:flex; gap:4px; margin-bottom:18px; flex-wrap:wrap; }
+.tab-btn { padding:7px 16px; border-radius:7px; border:1px solid var(--border); background:transparent; color:var(--gray); font-family:var(--font-b); font-size:12px; cursor:pointer; transition:all .2s; }
+.tab-btn.active { background:rgba(0,201,212,.11); color:var(--cyan); border-color:rgba(0,201,212,.3); }
+
+/* ────────────────────────────────────────
+   MODAL
+──────────────────────────────────────── */
+.modal-overlay {
+  position:fixed; inset:0; z-index:1000;
+  background:rgba(0,0,0,.6); backdrop-filter:blur(4px);
+  display:flex; align-items:center; justify-content:center;
+  opacity:0; pointer-events:none; transition:opacity .2s;
+}
+.modal-overlay.open { opacity:1; pointer-events:all; }
+.modal {
+  background:#0e1e38; border:1px solid var(--border);
+  border-radius:18px; padding:28px; min-width:340px; max-width:520px; width:90%;
+  transform:scale(.96); transition:transform .2s;
+  max-height:85vh; overflow-y:auto;
+}
+.modal-overlay.open .modal { transform:scale(1); }
+.modal-title { font-family:var(--font-h); font-size:22px; letter-spacing:2px; color:var(--white); margin-bottom:20px; }
+.modal-close { position:absolute; /* handled via flex */ }
+.modal-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; }
+.modal-header .modal-title { margin-bottom:0; }
+
+.form-row { margin-bottom:14px; }
+.form-label { font-size:11px; font-weight:600; color:var(--gray); text-transform:uppercase; letter-spacing:1px; margin-bottom:5px; display:block; }
+.form-input {
+  width:100%; background:rgba(255,255,255,.05);
+  border:1px solid var(--border); border-radius:8px;
+  color:var(--white); font-family:var(--font-b); font-size:13px;
+  padding:9px 12px; outline:none; transition:border-color .2s;
+}
+.form-input:focus { border-color:var(--cyan); background:rgba(0,201,212,.06); }
+.form-select { appearance:none; cursor:pointer; }
+.form-actions { display:flex; gap:8px; justify-content:flex-end; margin-top:20px; }
+
+/* ─── TOAST ─── */
+.toast-container { position:fixed; bottom:24px; right:24px; z-index:2000; display:flex; flex-direction:column; gap:8px; }
+.toast {
+  padding:12px 18px; border-radius:10px; font-size:12px; font-weight:600;
+  background:#1a3260; border:1px solid var(--cyan); color:var(--white);
+  animation:toastIn .3s ease; min-width:200px;
+}
+.toast.success { border-color:var(--green); }
+.toast.error { border-color:var(--red); }
+@keyframes toastIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+
+/* ─────────────────────────────────────
+   COACH CARDS
+───────────────────────────────────── */
+.coach-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:14px; }
+.coach-card {
+  background:var(--card); border:1px solid var(--border);
+  border-radius:14px; padding:18px; position:relative; transition:all .2s;
+}
+.coach-card:hover { border-color:rgba(0,201,212,.35); transform:translateY(-1px); }
+.coach-avatar {
+  width:50px; height:50px; border-radius:12px;
+  background:linear-gradient(135deg, var(--cyan), var(--blue));
+  display:flex; align-items:center; justify-content:center;
+  font-size:20px; margin-bottom:12px;
+}
+.coach-name { font-size:14px; font-weight:700; color:var(--white); margin-bottom:3px; }
+.coach-title { font-size:11px; color:var(--gray); margin-bottom:8px; }
+.coach-meta { font-size:11px; color:var(--gray); margin:3px 0; display:flex; align-items:center; gap:5px; }
+.coach-actions { display:flex; gap:6px; margin-top:12px; }
+.coach-card .corner-badge {
+  position:absolute; top:12px; right:12px;
+  padding:3px 8px; border-radius:6px; font-size:9px; font-weight:700; letter-spacing:.5px;
+}
+
+/* ─────────────────────────────────────
+   ATTENDANCE
+───────────────────────────────────── */
+.attendance-grid {
+  display:grid; gap:2px;
+}
+.att-header-row {
+  display:grid; gap:2px; margin-bottom:4px;
+}
+.att-cell {
+  height:38px; border-radius:6px; display:flex; align-items:center; justify-content:center;
+  font-size:11px; font-weight:600; cursor:pointer; transition:all .15s;
+  border:1px solid transparent; user-select:none;
+}
+.att-cell.header {
+  background:rgba(0,201,212,.1); color:var(--cyan); font-size:10px;
+  cursor:default; border-radius:6px; letter-spacing:.5px;
+}
+.att-cell.name-cell {
+  background:rgba(255,255,255,.04); color:var(--light);
+  justify-content:flex-start; padding:0 10px; font-size:12px;
+  cursor:default; border-radius:6px; min-width:130px;
+}
+.att-cell.present { background:rgba(34,197,94,.2); color:var(--green); border-color:rgba(34,197,94,.3); }
+.att-cell.absent  { background:rgba(239,68,68,.15); color:var(--red); border-color:rgba(239,68,68,.25); }
+.att-cell.late    { background:rgba(255,176,32,.15); color:var(--amber); border-color:rgba(255,176,32,.25); }
+.att-cell.empty   { background:rgba(255,255,255,.03); color:rgba(148,163,184,.3); border-color:var(--border); }
+.att-cell.present:hover { background:rgba(34,197,94,.3); }
+.att-cell.absent:hover  { background:rgba(239,68,68,.25); }
+.att-cell.late:hover    { background:rgba(255,176,32,.25); }
+.att-cell.empty:hover   { background:rgba(0,201,212,.1); color:var(--cyan); }
+
+.att-legend { display:flex; gap:14px; margin-bottom:14px; flex-wrap:wrap; }
+.att-legend-item { display:flex; align-items:center; gap:6px; font-size:11px; color:var(--gray); }
+.att-legend-dot { width:10px; height:10px; border-radius:3px; }
+
+.att-summary { display:flex; gap:14px; padding:14px 16px; background:var(--card); border:1px solid var(--border); border-radius:10px; margin-bottom:14px; flex-wrap:wrap; }
+.att-summary-item { font-size:12px; color:var(--gray); }
+.att-summary-item strong { color:var(--white); margin-right:4px; }
+
+/* ─── Session date editable ─── */
+.session-date-row { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+.session-date-chip {
+  display:inline-flex; align-items:center; gap:5px;
+  padding:3px 10px; border-radius:6px; font-size:11px; font-weight:600;
+  background:rgba(0,201,212,.1); color:var(--cyan); cursor:pointer; transition:.2s;
+  border:1px dashed rgba(0,201,212,.3);
+}
+.session-date-chip:hover { background:rgba(0,201,212,.18); }
+
+/* ─────────────────────────────────────
+   CONTROL CENTER
+───────────────────────────────────── */
+.cc-section { margin-bottom:24px; }
+.cc-section-title {
+  font-family:var(--font-h); font-size:17px; letter-spacing:2px;
+  color:var(--white); margin-bottom:12px; padding-bottom:8px;
+  border-bottom:1px solid var(--border); display:flex; align-items:center; gap:8px;
+}
+
+.permission-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.perm-card {
+  background:var(--card); border:1px solid var(--border);
+  border-radius:10px; padding:14px 16px;
+}
+.perm-user { font-size:13px; font-weight:600; color:var(--white); margin-bottom:10px; display:flex; align-items:center; gap:8px; }
+.perm-item { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; font-size:12px; }
+.perm-label { color:var(--gray); }
+
+/* Toggle switch */
+.toggle-wrap { position:relative; display:inline-block; width:36px; height:19px; }
+.toggle-wrap input { opacity:0; width:0; height:0; }
+.toggle-slider {
+  position:absolute; cursor:pointer; inset:0;
+  background:rgba(255,255,255,.1); border-radius:20px; transition:.3s;
+  border:1px solid var(--border);
+}
+.toggle-slider::before {
+  content:''; position:absolute;
+  width:13px; height:13px; left:2px; bottom:2px;
+  background:var(--gray); border-radius:50%; transition:.3s;
+}
+.toggle-wrap input:checked + .toggle-slider { background:rgba(0,201,212,.25); border-color:var(--cyan); }
+.toggle-wrap input:checked + .toggle-slider::before { transform:translateX(17px); background:var(--cyan); }
+
+/* ─── PROGRAM INFO TABLE (editable) ─── */
+.info-table { width:100%; border-collapse:collapse; }
+.info-table td { padding:9px 12px; border-bottom:1px solid rgba(255,255,255,.04); font-size:13px; }
+.info-table td:first-child { color:var(--gray); font-size:11px; text-transform:uppercase; letter-spacing:.8px; width:40%; }
+.info-table tr:last-child td { border-bottom:none; }
+
+/* ─── RESPONSIVE ─── */
+@media(max-width:900px){
+  .sidebar { display:none; }
+  .main { max-width:100vw; padding:18px; }
+  .stats-row.cols-4 { grid-template-columns:repeat(2,1fr); }
+  .phase-row { grid-template-columns:1fr 1fr; }
+  .rubric-grid,.kpi-row,.grad-row,.assess-grid { grid-template-columns:1fr; }
+  .charts-2col { grid-template-columns:1fr; }
+  .permission-grid { grid-template-columns:1fr; }
+}
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+<!-- ─── SIDEBAR ─── -->
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-icon">🏊</div>
+    <div class="logo-name">ECA SWIM</div>
+    <div class="logo-sub">SOP Dashboard v2.0</div>
+  </div>
+  <nav class="nav">
+    <div class="nav-group">Overview</div>
+    <div class="nav-item active" onclick="nav('overview')">
+      <span class="icon">🏠</span> Overview
+    </div>
+    <div class="nav-item" onclick="nav('sessions')">
+      <span class="icon">📅</span> Session Phases
+    </div>
+    <div class="nav-group">People</div>
+    <div class="nav-item" onclick="nav('coaches')">
+      <span class="icon">🧑‍🏫</span> Coaches
+    </div>
+    <div class="nav-item" onclick="nav('tracker')">
+      <span class="icon">👥</span> Student Tracker
+    </div>
+    <div class="nav-group">Class</div>
+    <div class="nav-item" onclick="nav('attendance')">
+      <span class="icon">📋</span> Attendance
+    </div>
+    <div class="nav-group">Assessment</div>
+    <div class="nav-item" onclick="nav('assessment')">
+      <span class="icon">📊</span> Assessment System
+    </div>
+    <div class="nav-item" onclick="nav('graduation')">
+      <span class="icon">🎓</span> Graduation Standard
+    </div>
+    <div class="nav-group">Coach Tools</div>
+    <div class="nav-item" onclick="nav('qc')">
+      <span class="icon">✅</span> QC Checklist
+    </div>
+    <div class="nav-item" onclick="nav('instructor')">
+      <span class="icon">👨‍🏫</span> Instructor Eval
+    </div>
+    <div class="nav-item" onclick="nav('kpi')">
+      <span class="icon">🎯</span> KPI Dashboard
+    </div>
+    <div class="nav-group">System</div>
+    <div class="nav-item" onclick="nav('control')">
+      <span class="icon">⚙️</span> Control Center
+    </div>
+  </nav>
+  <div class="sidebar-footer">
+    <div id="sidebar-user">ECA Learn to Swim</div>
+    <div id="sidebar-role-badge" class="role-badge admin">⚡ Admin</div>
+    <br>
+    <span id="sidebar-info">Ages 5–12 · 12 Sessions</span>
+  </div>
+</aside>
+
+<!-- ─── MAIN ─── -->
+<main class="main">
+
+<!-- ══════ OVERVIEW ══════ -->
+<div class="page active" id="page-overview">
+  <div class="page-header-row">
+    <div class="page-header" style="margin-bottom:0">
+      <div class="breadcrumb">ECA Swim SOP · <span>Overview</span></div>
+      <div class="page-title">PROGRAM <span>OVERVIEW</span></div>
+      <div class="page-sub">Outcome-Based Swimming Program — Professional Coach Reference</div>
+    </div>
+  </div>
+
+  <div class="stats-row cols-4" style="margin-top:20px">
+    <div class="stat-card" onclick="editStatCard(this,'sessions')" style="cursor:pointer">
+      <span class="stat-icon">📅</span>
+      <div class="stat-label">Total Sessions</div>
+      <div class="stat-val cyan" id="ov-sessions">12</div>
+      <div class="stat-note" id="ov-sessions-note">45 นาที / Session</div>
+    </div>
+    <div class="stat-card amber" onclick="editStatCard(this,'age')" style="cursor:pointer">
+      <span class="stat-icon">👶</span>
+      <div class="stat-label">Age Range</div>
+      <div class="stat-val amber" id="ov-age">5–12</div>
+      <div class="stat-note" id="ov-age-note">ปี / Years old</div>
+    </div>
+    <div class="stat-card green" onclick="editStatCard(this,'students')" style="cursor:pointer">
+      <span class="stat-icon">👥</span>
+      <div class="stat-label">Max Students / Group</div>
+      <div class="stat-val green" id="ov-students">8</div>
+      <div class="stat-note" id="ov-students-note">Ratio 1:4 · 2 Instructors</div>
+    </div>
+    <div class="stat-card blue" onclick="editStatCard(this,'pool')" style="cursor:pointer">
+      <span class="stat-icon">🏊</span>
+      <div class="stat-label">Pool Lane</div>
+      <div class="stat-val" id="ov-pool">25m</div>
+      <div class="stat-note" id="ov-pool-note">2.5 × 25 เมตร / Lane</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Program Goals <span class="badge">Outcome-Based</span>
+      <button class="btn btn-secondary btn-sm" onclick="editGoalsTable()" style="margin-left:auto">✏️ แก้ไข</button>
+    </div>
+    <table class="tbl" id="goals-table">
+      <thead><tr><th>เป้าหมาย</th><th>เกณฑ์</th><th>วัดที่</th><th>KPI</th></tr></thead>
+      <tbody id="goals-tbody"></tbody>
+    </table>
+  </div>
+
+  <div class="charts-2col">
+    <div class="chart-wrap">
+      <div class="chart-title">SESSION BREAKDOWN — 45 นาที</div>
+      <div class="canvas-wrap"><canvas id="chartTime"></canvas></div>
+    </div>
+    <div class="chart-wrap">
+      <div class="chart-title">FINAL ASSESSMENT WEIGHT</div>
+      <div class="canvas-wrap"><canvas id="chartWeight"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════ SESSIONS ══════ -->
+<div class="page" id="page-sessions">
+  <div class="page-header-row">
+    <div class="page-header" style="margin-bottom:0">
+      <div class="breadcrumb">ECA Swim SOP · <span>Session Phases</span></div>
+      <div class="page-title">SESSION <span>PHASES</span></div>
+      <div class="page-sub">4 Phases · 12 Sessions · Progression-Based Curriculum</div>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-primary" onclick="addPhase()">+ เพิ่ม Phase</button>
+    </div>
+  </div>
+
+  <div class="phase-row" id="phases-container" style="margin-top:20px"></div>
+
+  <div class="card">
+    <div class="card-title">SESSION PLAN TEMPLATE <span class="badge">45 นาที</span>
+      <button class="btn btn-secondary btn-sm" onclick="editSessionPlan()" style="margin-left:auto">✏️ แก้ไข</button>
+    </div>
+    <table class="tbl">
+      <thead><tr><th>เวลา</th><th>ช่วง</th><th>กิจกรรม</th><th>อุปกรณ์</th><th>Coaching Cue</th></tr></thead>
+      <tbody id="session-plan-tbody"></tbody>
+    </table>
+  </div>
+
+  <div class="card" style="background:rgba(255,176,32,.04); border-color:rgba(255,176,32,.18);">
+    <div class="card-title" style="color:var(--amber)">💡 PROFESSIONAL INSTRUCTOR TIPS
+      <button class="btn btn-amber btn-sm" onclick="editTips()" style="margin-left:auto">✏️ แก้ไข</button>
+    </div>
+    <div id="tips-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;"></div>
+  </div>
+</div>
+
+<!-- ══════ COACHES ══════ -->
+<div class="page" id="page-coaches">
+  <div class="page-header-row">
+    <div class="page-header" style="margin-bottom:0">
+      <div class="breadcrumb">ECA Swim SOP · <span>Coaches</span></div>
+      <div class="page-title">COACH <span>MANAGEMENT</span></div>
+      <div class="page-sub">จัดการข้อมูลโค้ชและผู้ช่วย</div>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-primary" onclick="openCoachModal()">+ เพิ่ม Coach</button>
+    </div>
+  </div>
+
+  <div class="stats-row cols-4" id="coach-stats" style="margin-top:20px"></div>
+  <div class="coach-grid" id="coaches-container"></div>
+</div>
+
+<!-- ══════ STUDENT TRACKER ══════ -->
+<div class="page" id="page-tracker">
+  <div class="page-header-row">
+    <div class="page-header" style="margin-bottom:0">
+      <div class="breadcrumb">ECA Swim SOP · <span>Student Tracker</span></div>
+      <div class="page-title">STUDENT <span>TRACKER</span></div>
+      <div class="page-sub">ติดตามพัฒนาการนักเรียนรายบุคคล</div>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-primary" onclick="openStudentModal()">+ เพิ่ม นักเรียน</button>
+    </div>
+  </div>
+  <div class="student-grid" id="student-grid" style="margin-top:20px"></div>
+</div>
+
+<!-- ══════ ATTENDANCE ══════ -->
+<div class="page" id="page-attendance">
+  <div class="page-header-row">
+    <div class="page-header" style="margin-bottom:0">
+      <div class="breadcrumb">ECA Swim SOP · <span>Attendance</span></div>
+      <div class="page-title">ATTENDANCE <span>RECORD</span></div>
+      <div class="page-sub">บันทึกการเข้าเรียน — คลิกที่ช่องเพื่อเปลี่ยนสถานะ</div>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-secondary" onclick="exportAttendance()">📥 Export</button>
+      <button class="btn btn-primary" onclick="openAddSessionModal()">+ เพิ่ม Session</button>
+    </div>
+  </div>
+
+  <div style="margin-top:20px">
+    <!-- Session Date bar -->
+    <div class="card" style="padding:16px 20px">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px">
+        <div style="font-size:13px; font-weight:600; color:var(--white)">📅 วันที่ Session (คลิกเพื่อแก้ไข)</div>
+        <button class="btn btn-secondary btn-sm" onclick="autoFillDates()">⚡ Auto-fill วันที่</button>
+      </div>
+      <div id="session-dates-row" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
+    </div>
+
+    <div class="att-summary" id="att-summary"></div>
+
+    <div class="att-legend">
+      <div class="att-legend-item"><div class="att-legend-dot" style="background:rgba(34,197,94,.4)"></div>Present (P)</div>
+      <div class="att-legend-item"><div class="att-legend-dot" style="background:rgba(239,68,68,.3)"></div>Absent (A)</div>
+      <div class="att-legend-item"><div class="att-legend-dot" style="background:rgba(255,176,32,.3)"></div>Late (L)</div>
+      <div class="att-legend-item"><div class="att-legend-dot" style="background:rgba(255,255,255,.05)"></div>—</div>
+    </div>
+
+    <div style="overflow-x:auto">
+      <div id="attendance-table" style="min-width:700px"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════ ASSESSMENT ══════ -->
+<div class="page" id="page-assessment">
+  <div class="page-header">
+    <div class="breadcrumb">ECA Swim SOP · <span>Assessment</span></div>
+    <div class="page-title">ASSESSMENT <span>SYSTEM</span></div>
+    <div class="page-sub">3 Rounds · Baseline → Midterm → Final (100 pts)</div>
+  </div>
+  <div class="assess-grid">
+    <div class="assess-card">
+      <div class="assess-head baseline">
+        <span>BASELINE — Session 1</span>
+        <span class="mono" style="font-size:11px">/ 20 pts</span>
+      </div>
+      <div class="assess-body"><div id="baseline-skills"></div></div>
+    </div>
+    <div class="assess-card">
+      <div class="assess-head midterm">
+        <span>MIDTERM — Session 6</span>
+        <span class="mono" style="font-size:11px">/ 20 pts</span>
+      </div>
+      <div class="assess-body"><div id="midterm-skills"></div></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">FINAL ASSESSMENT RUBRIC <span class="badge">100 คะแนน</span></div>
+    <div class="rubric-grid">
+      <div class="rubric-card">
+        <div class="rubric-head">🏊 Freestyle Technique — 30 pts</div>
+        <div id="rubric-freestyle"></div>
+      </div>
+      <div class="rubric-card">
+        <div class="rubric-head">🔄 Backstroke Technique — 30 pts</div>
+        <div id="rubric-backstroke"></div>
+      </div>
+    </div>
+    <div style="height:14px"></div>
+    <table class="tbl">
+      <thead><tr><th>Time Trial</th><th>น้ำหนัก</th><th>Excellent</th><th>Good</th><th>Fair</th><th>ไม่ผ่าน</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Freestyle 25m</strong></td><td><span class="chip green">20%</span></td><td style="color:var(--green)">< 40 วิ</td><td style="color:var(--cyan)">40–55 วิ</td><td style="color:var(--amber)">55–60 วิ</td><td style="color:var(--red)">> 60 วิ</td></tr>
+        <tr><td><strong>Backstroke 25m</strong></td><td><span class="chip green">20%</span></td><td style="color:var(--green)">< 45 วิ</td><td style="color:var(--cyan)">45–58 วิ</td><td style="color:var(--amber)">58–60 วิ</td><td style="color:var(--red)">> 60 วิ</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ══════ GRADUATION ══════ -->
+<div class="page" id="page-graduation">
+  <div class="page-header">
+    <div class="breadcrumb">ECA Swim SOP · <span>Graduation</span></div>
+    <div class="page-title">GRADUATION <span>STANDARD</span></div>
+    <div class="page-sub">เกณฑ์จบหลักสูตร — ต้องผ่านทั้ง 3 เกณฑ์ทุกท่า</div>
+  </div>
+  <div class="grad-row">
+    <div class="grad-card">
+      <div class="grad-stroke">🏊 FREESTYLE</div>
+      <div class="grad-req"><span class="tick">✅</span><div><div class="info">ว่าย 25 เมตร ไม่หยุด</div><div class="detail">ห้ามเกาะขอบหรือหยุดกลางทาง</div></div></div>
+      <div class="grad-req"><span class="tick">✅</span><div><div class="info">ภายใน 60 วินาที</div><div class="detail">จับเวลา 2 รอบ เอาดีสุด</div></div></div>
+      <div class="grad-req"><span class="tick">✅</span><div><div class="info">Technique ≥ Good (3/5)</div><div class="detail">Body Position · Kick · Arm · Breathing · Coordination</div></div></div>
+    </div>
+    <div class="grad-card">
+      <div class="grad-stroke">🔄 BACKSTROKE</div>
+      <div class="grad-req"><span class="tick">✅</span><div><div class="info">ว่าย 25 เมตร ไม่หยุด</div><div class="detail">ห้ามหยุดหรือกลับท่า</div></div></div>
+      <div class="grad-req"><span class="tick">✅</span><div><div class="info">ภายใน 60 วินาที</div><div class="detail">จับเวลา 2 รอบ เอาดีสุด</div></div></div>
+      <div class="grad-req"><span class="tick">✅</span><div><div class="info">Technique ≥ Good (3/5)</div><div class="detail">Body Position · Kick · Arm Recovery · Rotation · Coordination</div></div></div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:18px">
+    <div class="card-title">Water Safety Requirements <span class="badge green">Mandatory</span></div>
+    <table class="tbl">
+      <thead><tr><th>ทักษะ</th><th>เกณฑ์</th><th>สถานะ</th></tr></thead>
+      <tbody>
+        <tr><td>ลอยตัวหน้า (Front Float)</td><td>ลอยได้ 10 วินาที</td><td><span class="chip green">Required</span></td></tr>
+        <tr><td>ลอยตัวหลัง (Back Float)</td><td>ลอยได้ 10 วินาที</td><td><span class="chip green">Required</span></td></tr>
+        <tr><td>เป่าฟองอากาศ</td><td>เป่าได้ต่อเนื่อง 5 วิ</td><td><span class="chip green">Required</span></td></tr>
+        <tr><td>Push & Glide</td><td>Glide ได้ 5 เมตร</td><td><span class="chip green">Required</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ══════ QC ══════ -->
+<div class="page" id="page-qc">
+  <div class="page-header-row">
+    <div class="page-header" style="margin-bottom:0">
+      <div class="breadcrumb">ECA Swim SOP · <span>QC Checklist</span></div>
+      <div class="page-title">QC <span>CHECKLIST</span></div>
+      <div class="page-sub">คะแนน QC รายครั้ง — Observer ใช้ในขณะสังเกตการณ์</div>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-secondary btn-sm" onclick="addQCItem()">+ เพิ่มหัวข้อ</button>
+    </div>
+  </div>
+  <div class="card" style="margin-top:20px">
+    <div class="qc-list" id="qc-list"></div>
+    <div class="qc-total">
+      <span class="qc-total-label">Total Score</span>
+      <div style="display:flex;align-items:center;gap:16px">
+        <span class="qc-total-val"><span id="qc-score">0</span>/100</span>
+        <span class="qc-pass-badge" id="qc-badge">— / 100</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════ INSTRUCTOR EVAL ══════ -->
+<div class="page" id="page-instructor">
+  <div class="page-header">
+    <div class="breadcrumb">ECA Swim SOP · <span>Instructor Evaluation</span></div>
+    <div class="page-title">INSTRUCTOR <span>EVALUATION</span></div>
+    <div class="page-sub">Monthly Assessment — ประเมินทุกเดือน โดย Head Coach</div>
+  </div>
+  <div class="stats-row cols-4">
+    <div class="stat-card"><div class="stat-label">Teaching Quality</div><div class="stat-val cyan">40%</div><div class="stat-note">Safety · Communication · Demo · Class Mgmt</div></div>
+    <div class="stat-card green"><div class="stat-label">Student Progress</div><div class="stat-val green">30%</div><div class="stat-note">Pass Rate · Improvement Rate</div></div>
+    <div class="stat-card blue"><div class="stat-label">Documentation</div><div class="stat-val">20%</div><div class="stat-note">Attendance · Lesson Report</div></div>
+    <div class="stat-card amber"><div class="stat-label">Parent Satisfaction</div><div class="stat-val amber">10%</div><div class="stat-note">แบบสอบถามปลาย Course</div></div>
+  </div>
+  <div class="card">
+    <div class="card-title">EVALUATION RUBRIC <span class="badge">Score 1–5 per item</span></div>
+    <table class="tbl">
+      <thead><tr><th>หมวด</th><th>หัวข้อย่อย</th><th>Score 1 (Poor)</th><th>Score 3 (Good)</th><th>Score 5 (Excellent)</th><th>วิธีวัด</th></tr></thead>
+      <tbody>
+        <tr><td rowspan="4" style="color:var(--cyan);font-weight:700;vertical-align:middle">Teaching Quality<br><span style="font-size:10px;color:var(--gray)">(40%)</span></td><td>Safety Management</td><td style="color:var(--red)">ละเลย safety</td><td style="color:var(--amber)">Safety check เป็นระบบ</td><td style="color:var(--green)">Zero incident, proactive</td><td class="mono">Observation</td></tr>
+        <tr><td>Communication</td><td style="color:var(--red)">เด็กไม่เข้าใจ</td><td style="color:var(--amber)">สื่อสารได้ชัดเจน</td><td style="color:var(--green)">ใช้ภาษาเด็ก + สาธิตยอดเยี่ยม</td><td class="mono">Observation</td></tr>
+        <tr><td>Demonstration</td><td style="color:var(--red)">ท่าไม่ถูกต้อง</td><td style="color:var(--amber)">ท่าถูก สาธิตได้</td><td style="color:var(--green)">ท่าถูก + Cue ชัดเจน</td><td class="mono">Video Review</td></tr>
+        <tr><td>Class Management</td><td style="color:var(--red)">ไม่เป็นระเบียบ</td><td style="color:var(--amber)">จัดชั้นเรียนได้</td><td style="color:var(--green)">Engagement สูง</td><td class="mono">Observation</td></tr>
+        <tr><td rowspan="2" style="color:var(--green);font-weight:700;vertical-align:middle">Student Progress<br><span style="font-size:10px;color:var(--gray)">(30%)</span></td><td>Pass Rate</td><td style="color:var(--red)">< 60% ผ่าน</td><td style="color:var(--amber)">70–80% ผ่าน</td><td style="color:var(--green)">≥ 80% ผ่าน</td><td class="mono">Final Data</td></tr>
+        <tr><td>Improvement Rate</td><td style="color:var(--red)">ไม่พัฒนา</td><td style="color:var(--amber)">พัฒนาพอควร</td><td style="color:var(--green)">ทุกคนพัฒนาชัดเจน</td><td class="mono">Baseline→Final</td></tr>
+        <tr><td rowspan="2" style="color:var(--blue);font-weight:700;vertical-align:middle">Documentation<br><span style="font-size:10px;color:var(--gray)">(20%)</span></td><td>Attendance Record</td><td style="color:var(--red)">ส่งไม่ครบ</td><td style="color:var(--amber)">ส่งครบ บ้างล่าช้า</td><td style="color:var(--green)">ครบ ตรงเวลา 100%</td><td class="mono">Google Sheets</td></tr>
+        <tr><td>Lesson Report</td><td style="color:var(--red)">ไม่ส่ง / ไม่ครบ</td><td style="color:var(--amber)">ส่งครบแต่กระชับเกิน</td><td style="color:var(--green)">ครบ มี insight</td><td class="mono">Google Forms</td></tr>
+        <tr><td style="color:var(--amber);font-weight:700">Parent Satisfaction<br><span style="font-size:10px;color:var(--gray)">(10%)</span></td><td>Feedback Score</td><td style="color:var(--red)">< 3.5/5</td><td style="color:var(--amber)">4.0–4.4/5</td><td style="color:var(--green)">≥ 4.5/5</td><td class="mono">แบบสอบถาม</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ══════ KPI ══════ -->
+<div class="page" id="page-kpi">
+  <div class="page-header">
+    <div class="breadcrumb">ECA Swim SOP · <span>KPI Dashboard</span></div>
+    <div class="page-title">KPI <span>DASHBOARD</span></div>
+    <div class="page-sub">เป้าหมายวัดผล — นักเรียน & ผู้สอน</div>
+  </div>
+  <div class="charts-2col">
+    <div class="chart-wrap">
+      <div class="chart-title">STUDENT KPI TARGETS</div>
+      <div class="canvas-wrap"><canvas id="chartStudentKpi"></canvas></div>
+    </div>
+    <div class="chart-wrap">
+      <div class="chart-title">INSTRUCTOR KPI TARGETS</div>
+      <div class="canvas-wrap"><canvas id="chartInstrKpi"></canvas></div>
+    </div>
+  </div>
+  <div class="kpi-row">
+    <div class="kpi-card">
+      <div class="kpi-title">🎯 Student KPIs</div>
+      <div class="kpi-item"><div class="kpi-icon">💧</div><div class="kpi-text"><div class="kpi-name">Water Safety Pass Rate</div><div class="kpi-target">เป้าหมาย ≥ 90%</div></div><div class="kpi-meter"><div class="kpi-pct">90%</div><div class="kpi-bar"><div class="kpi-bar-fill" style="width:90%"></div></div></div></div>
+      <div class="kpi-item"><div class="kpi-icon">🏊</div><div class="kpi-text"><div class="kpi-name">Freestyle 25m ผ่าน</div><div class="kpi-target">เป้าหมาย ≥ 85%</div></div><div class="kpi-meter"><div class="kpi-pct">85%</div><div class="kpi-bar"><div class="kpi-bar-fill" style="width:85%"></div></div></div></div>
+      <div class="kpi-item"><div class="kpi-icon">🔄</div><div class="kpi-text"><div class="kpi-name">Backstroke 25m ผ่าน</div><div class="kpi-target">เป้าหมาย ≥ 85%</div></div><div class="kpi-meter"><div class="kpi-pct">85%</div><div class="kpi-bar"><div class="kpi-bar-fill" style="width:85%"></div></div></div></div>
+      <div class="kpi-item"><div class="kpi-icon">🎓</div><div class="kpi-text"><div class="kpi-name">Final Assessment ผ่าน</div><div class="kpi-target">เป้าหมาย ≥ 80%</div></div><div class="kpi-meter"><div class="kpi-pct">80%</div><div class="kpi-bar"><div class="kpi-bar-fill" style="width:80%"></div></div></div></div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-title">👨‍🏫 Instructor KPIs</div>
+      <div class="kpi-item"><div class="kpi-icon">📋</div><div class="kpi-text"><div class="kpi-name">Attendance Record</div><div class="kpi-target">เป้าหมาย 100%</div></div><div class="kpi-meter"><div class="kpi-pct">100%</div><div class="kpi-bar"><div class="kpi-bar-fill" style="width:100%"></div></div></div></div>
+      <div class="kpi-item"><div class="kpi-icon">📝</div><div class="kpi-text"><div class="kpi-name">Lesson Report</div><div class="kpi-target">เป้าหมาย 100%</div></div><div class="kpi-meter"><div class="kpi-pct">100%</div><div class="kpi-bar"><div class="kpi-bar-fill" style="width:100%"></div></div></div></div>
+      <div class="kpi-item"><div class="kpi-icon">🔍</div><div class="kpi-text"><div class="kpi-name">QC Score (Weekly)</div><div class="kpi-target">เป้าหมาย ≥ 85%</div></div><div class="kpi-meter"><div class="kpi-pct">85%</div><div class="kpi-bar"><div class="kpi-bar-fill" style="width:85%"></div></div></div></div>
+      <div class="kpi-item"><div class="kpi-icon">😊</div><div class="kpi-text"><div class="kpi-name">Parent Satisfaction</div><div class="kpi-target">เป้าหมาย ≥ 4.5/5</div></div><div class="kpi-meter"><div class="kpi-pct" style="color:var(--amber)">4.5/5</div><div class="kpi-bar"><div class="kpi-bar-fill" style="width:90%;background:var(--amber)"></div></div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════ CONTROL CENTER ══════ -->
+<div class="page" id="page-control">
+  <div class="page-header-row">
+    <div class="page-header" style="margin-bottom:0">
+      <div class="breadcrumb">ECA Swim SOP · <span>Control Center</span></div>
+      <div class="page-title">CONTROL <span>CENTER</span></div>
+      <div class="page-sub">ตั้งค่าระบบ · จัดการสิทธิ์ · ข้อมูลโปรแกรม</div>
+    </div>
+  </div>
+
+  <div style="margin-top:20px">
+    <!-- Program Info -->
+    <div class="cc-section">
+      <div class="cc-section-title">🏊 Program Information
+        <button class="btn btn-secondary btn-sm" onclick="editProgramInfo()" style="margin-left:auto">✏️ แก้ไข</button>
+      </div>
+      <div class="card" style="margin-bottom:0">
+        <table class="info-table" id="program-info-table">
+          <tbody id="program-info-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Current Role / Switch -->
+    <div class="cc-section">
+      <div class="cc-section-title">👤 Current Session
+        <button class="btn btn-secondary btn-sm" onclick="switchRolePrompt()" style="margin-left:auto">🔄 Switch Role</button>
+      </div>
+      <div class="card" style="margin-bottom:0; padding:18px 22px">
+        <div style="display:flex; align-items:center; gap:16px; flex-wrap:wrap">
+          <div style="font-size:28px">👤</div>
+          <div>
+            <div style="font-size:15px; font-weight:700; color:var(--white)" id="cc-current-user">Admin User</div>
+            <div style="font-size:12px; color:var(--gray); margin-top:2px" id="cc-current-role-desc">สิทธิ์เต็ม — แก้ไขได้ทุกส่วน</div>
+          </div>
+          <div id="cc-role-badge-display" class="role-badge admin" style="font-size:12px; padding:5px 12px">⚡ Admin</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Permission Management -->
+    <div class="cc-section">
+      <div class="cc-section-title">🔑 Permission Management
+        <button class="btn btn-primary btn-sm" onclick="openAddUserModal()" style="margin-left:auto">+ เพิ่ม User</button>
+      </div>
+      <div class="permission-grid" id="permission-grid"></div>
+    </div>
+
+    <!-- System Settings -->
+    <div class="cc-section">
+      <div class="cc-section-title">⚙️ System Settings</div>
+      <div class="card" style="margin-bottom:0">
+        <table class="tbl">
+          <thead><tr><th>การตั้งค่า</th><th>ค่าปัจจุบัน</th><th>Action</th></tr></thead>
+          <tbody id="sys-settings-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+</main>
+</div>
+
+<!-- ─────────────────────────────────────
+     MODALS
+───────────────────────────────────── -->
+
+<!-- Generic Modal -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeModalIf(event)">
+  <div class="modal" id="main-modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title">Modal</div>
+      <button class="btn btn-secondary btn-icon" onclick="closeModal()">✕</button>
+    </div>
+    <div id="modal-body"></div>
+    <div class="form-actions" id="modal-actions"></div>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div class="toast-container" id="toast-container"></div>
+
+<script>
+// ══════════════════════════════════════════════
+//   GLOBAL STATE
+// ══════════════════════════════════════════════
+const STATE = {
+  currentRole: 'admin', // admin | coach | viewer
+  currentUser: 'Admin User',
+
+  programInfo: [
+    {key:'โปรแกรม', val:'ECA Learn to Swim'},
+    {key:'ช่วงอายุ', val:'5–12 ปี'},
+    {key:'จำนวน Session', val:'12 Sessions'},
+    {key:'ระยะเวลา/Session', val:'45 นาที'},
+    {key:'Ratio', val:'1:4 (Coach : Student)'},
+    {key:'สระว่ายน้ำ', val:'25 เมตร'},
+    {key:'Coach/Group', val:'2 คน'},
+    {key:'Max นักเรียน/Group', val:'8 คน'},
+  ],
+
+  goals: [
+    {goal:'Freestyle 25m', criteria:'ว่ายได้ต่อเนื่อง ไม่หยุด ภายใน 60 วินาที', when:'Session 12', kpi:'≥ 85% ผ่าน', kpiClass:'green'},
+    {goal:'Backstroke 25m', criteria:'ว่ายได้ต่อเนื่อง ไม่หยุด ภายใน 60 วินาที', when:'Session 12', kpi:'≥ 85% ผ่าน', kpiClass:'green'},
+    {goal:'Water Safety', criteria:'ลอยตัวได้ เป่าฟองได้ Push & Glide ได้', when:'Session 12', kpi:'≥ 90% ผ่าน', kpiClass:''},
+    {goal:'Final Assessment', criteria:'100-point Rubric — Freestyle + Backstroke Technique', when:'Session 12', kpi:'≥ 80% ผ่าน', kpiClass:''},
+  ],
+
+  coaches: [
+    {id:1, name:'Coach สมชาย พิทักษ์', title:'Head Coach', phone:'081-234-5678', email:'somchai@ecaswim.com', role:'head', emoji:'🦈', active:true},
+    {id:2, name:'Coach นภา สุขสันต์', title:'Senior Instructor', phone:'082-345-6789', email:'napa@ecaswim.com', role:'senior', emoji:'🐬', active:true},
+    {id:3, name:'Coach อาร์ต วงศ์ชัย', title:'Instructor', phone:'083-456-7890', email:'art@ecaswim.com', role:'instructor', emoji:'🐠', active:true},
+    {id:4, name:'Coach พลอย รุ่งเรือง', title:'Instructor', phone:'084-567-8901', email:'ploy@ecaswim.com', role:'instructor', emoji:'🐡', active:false},
+  ],
+
+  students: [
+    {id:1, name:'น้องมีน (Meen)', f:80, b:75, final:82, status:'pass'},
+    {id:2, name:'น้องเอก (Eak)',  f:60, b:55, final:58, status:'retry'},
+    {id:3, name:'น้องพิม (Pim)',  f:90, b:88, final:91, status:'pass'},
+    {id:4, name:'น้องบอม (Bom)',  f:45, b:40, final:42, status:'fail'},
+    {id:5, name:'น้องนุ่น (Noon)',f:85, b:80, final:85, status:'pass'},
+    {id:6, name:'น้องปอ (Po)',    f:70, b:65, final:70, status:'active'},
+    {id:7, name:'น้องแพร (Prae)',f:88, b:85, final:89, status:'pass'},
+    {id:8, name:'น้องฟ้า (Fah)',  f:55, b:50, final:52, status:'retry'},
+  ],
+
+  sessions: [
+    {num:1, date:'2025-01-07', topic:'Water Confidence Day 1'},
+    {num:2, date:'2025-01-09', topic:'Water Confidence Day 2'},
+    {num:3, date:'2025-01-14', topic:'Water Confidence Day 3'},
+    {num:4, date:'2025-01-16', topic:'Foundation Swimming Day 1'},
+    {num:5, date:'2025-01-21', topic:'Foundation Swimming Day 2'},
+    {num:6, date:'2025-01-23', topic:'Foundation Swimming Day 3'},
+    {num:7, date:'2025-01-28', topic:'Stroke Development Day 1'},
+    {num:8, date:'2025-01-30', topic:'Stroke Development Day 2'},
+    {num:9, date:'2025-02-04', topic:'Stroke Development Day 3'},
+    {num:10, date:'2025-02-06', topic:'Performance Phase Day 1'},
+    {num:11, date:'2025-02-11', topic:'Performance Phase Day 2'},
+    {num:12, date:'2025-02-13', topic:'Final Assessment'},
+  ],
+
+  // attendance[studentId][sessionNum] = 'present'|'absent'|'late'|'empty'
+  attendance: {},
+
+  phases: [
+    {num:1, tag:'Phase 1 · S1–S3', name:'Water Confidence', sessions:'Sessions 1 – 3', skills:['ลงน้ำเองได้','เป่าฟองอากาศ','ลอยตัวหน้า – หลัง','Streamline','Push & Glide'], dist:'🎯 3–5 เมตร'},
+    {num:2, tag:'Phase 2 · S4–S6', name:'Foundation Swimming', sessions:'Sessions 4 – 6', skills:['Flutter Kick 10m','Back Kick 10m','Front / Back Glide + Kick','Side Breathing เบื้องต้น'], dist:'🎯 10 เมตร'},
+    {num:3, tag:'Phase 3 · S7–S9', name:'Stroke Development', sessions:'Sessions 7 – 9', skills:['High Elbow Recovery','Side Breathing','Body Position (Back)','Straight Arm Recovery','Continuous Swim 15m'], dist:'🎯 15 เมตร'},
+    {num:4, tag:'Phase 4 · S10–S12', name:'Performance Phase', sessions:'Sessions 10 – 12', skills:['Freestyle 25m','Backstroke 25m','Swim without assistance','Correct Technique','Water Safety Skills'], dist:'🎯 25 เมตร'},
+  ],
+
+  sessionPlan: [
+    {time:'5 min', phase:'Warm Up', activity:'Attendance · Safety Check · Dynamic Movement', equipment:'Whiteboard, นกหวีด', cue:'ปลอดภัย 100% ก่อนลงน้ำ'},
+    {time:'5 min', phase:'Skill Review', activity:'ทบทวนทักษะ Session ก่อน · Q&A Brief', equipment:'—', cue:'ถามเด็กก่อน ให้เขาตอบ'},
+    {time:'20 min', phase:'Main Skill', activity:'Kick Drill → Streamline Drill → Breathing Drill (ปรับตาม Phase)', equipment:'Kickboard, Pull Buoy', cue:'Show → Tell → Do'},
+    {time:'10 min', phase:'Swim Practice', activity:'4×10m Freestyle · 4×10m Backstroke (เพิ่มตาม Phase)', equipment:'Kickboard', cue:'Smooth stroke, no stopping'},
+    {time:'5 min', phase:'Assessment', activity:'Mini Assessment · Individual Feedback รายคน', equipment:'Checklist', cue:'ชมก่อน แนะนำ 1 จุด'},
+  ],
+
+  tips: [
+    {title:'Safety First', body:'ต้องทำ Safety Check ก่อนทุก Session โดยไม่มีข้อยกเว้น'},
+    {title:'Show → Tell → Do', body:'สาธิตก่อนเสมอ 2× อธิบายสั้น แล้วให้ลงทำทันที'},
+    {title:'Positive Language', body:'"ดีมาก แต่ลองทำ..." แทน "ผิด" รักษา confidence เด็ก'},
+    {title:'Progression Over Speed', body:'ถ้าเด็กไม่ผ่าน Phase 1 ห้ามรีบเข้า Phase 2'},
+  ],
+
+  qcItems: [
+    {name:'Safety Protocol',    desc:'ตรวจก่อนสอน pool safety, อุปกรณ์พร้อม, เด็กนับครบ', score:20},
+    {name:'Lesson Plan',        desc:'มีแผนครบ 5 ช่วง ตรงกับ Phase ของ Course', score:20},
+    {name:'Student Engagement', desc:'Engagement > 80% เด็กมีส่วนร่วม ไม่รอนาน', score:20},
+    {name:'Technique Correction',desc:'Give feedback รายบุคคล ≥ 2 ครั้ง/คน/Session', score:20},
+    {name:'Time Management',    desc:'เปลี่ยน Activity ตรงเวลา ไม่สั้น-ยาวเกิน 2 นาที', score:20},
+  ],
+
+  users: [
+    {id:1, name:'Admin User', role:'admin', perms:{editProgram:true,editCoach:true,editStudent:true,editAttendance:true,editQC:true,viewKPI:true}},
+    {id:2, name:'Coach สมชาย', role:'coach', perms:{editProgram:false,editCoach:false,editStudent:true,editAttendance:true,editQC:true,viewKPI:true}},
+    {id:3, name:'Coach นภา', role:'coach', perms:{editProgram:false,editCoach:false,editStudent:true,editAttendance:true,editQC:false,viewKPI:false}},
+    {id:4, name:'Observer', role:'viewer', perms:{editProgram:false,editCoach:false,editStudent:false,editAttendance:false,editQC:false,viewKPI:true}},
+  ],
+
+  sysSettings: [
+    {key:'ภาษาระบบ', val:'ภาษาไทย'},
+    {key:'Zone เวลา', val:'Asia/Bangkok (GMT+7)'},
+    {key:'รูปแบบวันที่', val:'DD/MM/YYYY'},
+    {key:'Auto-save', val:'เปิดใช้งาน'},
+    {key:'Version', val:'v2.0.0'},
+  ],
+};
+
+// Init attendance data
+STATE.students.forEach(s => {
+  STATE.attendance[s.id] = {};
+  STATE.sessions.forEach(sess => { STATE.attendance[s.id][sess.num] = 'empty'; });
+});
+// Put some sample data
+[[1,1,'present'],[1,2,'present'],[1,3,'present'],[1,4,'late'],[1,5,'present'],
+ [2,1,'present'],[2,2,'absent'],[2,3,'present'],[2,4,'present'],
+ [3,1,'present'],[3,2,'present'],[3,3,'present'],[3,4,'present'],[3,5,'present'],
+ [4,1,'absent'],[4,2,'absent'],[4,3,'present'],
+ [5,1,'present'],[5,2,'present'],[5,3,'late'],
+].forEach(([sid,snum,status]) => { STATE.attendance[sid][snum] = status; });
+
+// ── PERMISSIONS HELPER ──────────────────────────────
+function canEdit(area='editProgram') {
+  const user = STATE.users.find(u=>u.name===STATE.currentUser);
+  if (!user) return false;
+  return user.perms[area] === true;
+}
+
+// ── NAVIGATION ──────────────────────────────────────
+function nav(page) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>{
+    if(n.getAttribute('onclick')===`nav('${page}')`) n.classList.add('active');
+  });
+  if(page==='attendance') renderAttendance();
+  if(page==='coaches')    renderCoaches();
+  if(page==='tracker')    renderStudents();
+  if(page==='control')    renderControl();
+}
+
+// ── TOAST ───────────────────────────────────────────
+function toast(msg, type='') {
+  const el = document.createElement('div');
+  el.className = 'toast '+(type||'');
+  el.textContent = msg;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(()=>el.remove(), 3000);
+}
+
+// ── MODAL ───────────────────────────────────────────
+function openModal(title, bodyHTML, actions) {
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-body').innerHTML = bodyHTML;
+  document.getElementById('modal-actions').innerHTML = actions||'';
+  document.getElementById('modal-overlay').classList.add('open');
+}
+function closeModal() { document.getElementById('modal-overlay').classList.remove('open'); }
+function closeModalIf(e) { if(e.target===document.getElementById('modal-overlay')) closeModal(); }
+
+// ══════════════════════════════════════════════
+//   OVERVIEW
+// ══════════════════════════════════════════════
+function renderGoals() {
+  const tbody = document.getElementById('goals-tbody');
+  tbody.innerHTML = STATE.goals.map((g,i)=>`
+    <tr>
+      <td><strong>${g.goal}</strong></td>
+      <td>${g.criteria}</td>
+      <td class="mono">${g.when}</td>
+      <td><span class="chip ${g.kpiClass}">${g.kpi}</span></td>
+    </tr>`).join('');
+}
+
+function editGoalsTable() {
+  if(!canEdit('editProgram')) { toast('ไม่มีสิทธิ์แก้ไข','error'); return; }
+  const rows = STATE.goals.map((g,i)=>`
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:8px">
+      <div style="font-size:11px;color:var(--cyan);font-weight:700;margin-bottom:8px">Goal ${i+1}</div>
+      <div class="form-row"><label class="form-label">เป้าหมาย</label><input class="form-input" id="ge-goal-${i}" value="${g.goal}"></div>
+      <div class="form-row"><label class="form-label">เกณฑ์</label><input class="form-input" id="ge-crit-${i}" value="${g.criteria}"></div>
+      <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div><label class="form-label">วัดที่</label><input class="form-input" id="ge-when-${i}" value="${g.when}"></div>
+        <div><label class="form-label">KPI</label><input class="form-input" id="ge-kpi-${i}" value="${g.kpi}"></div>
+      </div>
+    </div>`).join('');
+  openModal('แก้ไข Program Goals', rows,
+    `<button class="btn btn-secondary" onclick="closeModal()">ยกเลิก</button>
+     <button class="btn btn-primary" onclick="saveGoals()">💾 บันทึก</button>`);
+}
+function saveGoals() {
+  STATE.goals.forEach((g,i)=>{
+    g.goal = document.getElementById(`ge-goal-${i}`).value;
+    g.criteria = document.getElementById(`ge-crit-${i}`).value;
+    g.when = document.getElementById(`ge-when-${i}`).value;
+    g.kpi = document.getElementById(`ge-kpi-${i}`).value;
+  });
+  renderGoals(); closeModal(); toast('✅ บันทึก Goals สำเร็จ','success');
+}
+
+function editStatCard(el, type) {
+  if(!canEdit('editProgram')) { toast('ไม่มีสิทธิ์แก้ไข','error'); return; }
+  const fields = {
+    sessions: [{id:'ov-sessions',label:'จำนวน Session'},{id:'ov-sessions-note',label:'หมายเหตุ'}],
+    age:      [{id:'ov-age',label:'ช่วงอายุ'},{id:'ov-age-note',label:'หมายเหตุ'}],
+    students: [{id:'ov-students',label:'จำนวน นักเรียน'},{id:'ov-students-note',label:'หมายเหตุ'}],
+    pool:     [{id:'ov-pool',label:'Pool Size'},{id:'ov-pool-note',label:'หมายเหตุ'}],
+  };
+  const f = fields[type];
+  const body = f.map(x=>`<div class="form-row"><label class="form-label">${x.label}</label>
+    <input class="form-input" id="sc-${x.id}" value="${document.getElementById(x.id).textContent}"></div>`).join('');
+  openModal('แก้ไขข้อมูล', body,
+    `<button class="btn btn-secondary" onclick="closeModal()">ยกเลิก</button>
+     <button class="btn btn-primary" onclick="saveStatCard(${JSON.stringify(f)})">💾 บันทึก</button>`);
+}
+function saveStatCard(fields) {
+  fields.forEach(x=>{ document.getElementById(x.id).textContent = document.getElementById('sc-'+x.id).value; });
+  closeModal(); toast('✅ บันทึกสำเร็จ','success');
+}
+
+// ══════════════════════════════════════════════
+//   PHASES
+// ══════════════════════════════════════════════
+function renderPhases() {
+  const c = document.getElementById('phases-container');
+  c.innerHTML = STATE.phases.map((p,i)=>`
+    <div class="phase-card" onclick="editPhase(${i})">
+      <div class="phase-num">${p.num}</div>
+      <div class="phase-tag">${p.tag}</div>
+      <div class="phase-name">${p.name}</div>
+      <div class="phase-sessions">${p.sessions}</div>
+      <ul class="phase-skills">${p.skills.map(s=>`<li>${s}</li>`).join('')}</ul>
+      <div class="dist-badge">${p.dist}</div>
+    </div>`).join('');
+}
+function addPhase() {
+  if(!canEdit('editProgram')) { toast('ไม่มีสิทธิ์แก้ไข','error'); return; }
+  const n = STATE.phases.length+1;
+  STATE.phases.push({num:n,tag:`Phase ${n}`,name:'New Phase',sessions:`Sessions`,skills:['ทักษะ 1'],dist:'🎯 — เมตร'});
+  renderPhases(); toast('✅ เพิ่ม Phase สำเร็จ','success');
+}
+function editPhase(i) {
+  if(!canEdit('editProgram')) { toast('ไม่มีสิทธิ์แก้ไข','error'); return; }
+  const p = STATE.phases[i];
+  openModal(`แก้ไข Phase ${p.num}`,`
+    <div class="form-row"><label class="form-label">ชื่อ Phase</label><input class="form-input" id="ph-name" value="${p.name}"></div>
+    <div class="form-row"><label class="form-label">Tag</label><input class="form-input" id="ph-tag" value="${p.tag}"></div>
+    <div class="form-row"><label class="form-label">Sessions</label><input class="form-input" id="ph-sessions" value="${p.sessions}"></div>
+    <div class="form-row"><label class="form-label">Distance Badge</label><input class="form-input" id="ph-dist" value="${p.dist}"></div>
+    <div class="form-row"><label class="form-label">ทักษะ (แยกด้วย Enter)</label>
+      <textarea class="form-input" id="ph-skills" rows="5">${p.skills.join('\n')}</textarea></div>
+    <button class="btn btn-danger btn-sm" onclick="deletePhase(${i})">🗑️ ลบ Phase</button>`,
+    `<button class="btn btn-secondary" onclick="closeModal()">ยกเลิก</button>
+     <button class="btn btn-primary" onclick="savePhase(${i})">💾 บันทึก</button>`);
+}
+function savePhase(i) {
+  const p = STATE.phases[i];
+  p.name = document.getElementById('ph-name').value;
+  p.tag  = document.getElementById('ph-tag').value;
+  p.sessions = document.getElementById('ph-sessions').value;
+  p.dist = document.getElementById('ph-dist').value;
+  p.skills = document.getElementById('ph-skills').value.split('\n').filter(s=>s.trim());
+  renderPhases(); closeModal(); toast('✅ บันทึก Phase สำเร็จ','success');
+}
+function deletePhase(i) {
+  STATE.phases.splice(i,1);
+  STATE.phases.forEach((p,idx)=>p.num=idx+1);
+  renderPhases(); closeModal(); toast('🗑️ ลบ Phase แล้ว');
+}
+
+// ── Session Plan ──────────────────────────────
+function renderSessionPlan() {
+  document.getElementById('session-plan-tbody').innerHTML = STATE.sessionPlan.map((s,i)=>`
+    <tr>
+      <td class="mono" style="color:${s.time.includes('20')||s.time.includes('10')?'var(--amber)':'var(--cyan)'}">${s.time}</td>
+      <td><strong>${s.phase}</strong></td>
+      <td>${s.activity}</td>
+      <td>${s.equipment.split(',').map(e=>`<span class="chip amber">${e.trim()}</span>`).join(' ')}</td>
+      <td style="color:var(--green)">${s.cue}</td>
+    </tr>`).join('');
+}
+function editSessionPlan() {
+  if(!canEdit('editProgram')) { toast('ไม่มีสิทธิ์แก้ไข','error'); return; }
+  const rows = STATE.sessionPlan.map((s,i)=>`
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:8px">
+      <div style="font-size:11px;color:var(--cyan);font-weight:700;margin-bottom:8px">${s.phase}</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div><label class="form-label">เวลา</label><input class="form-input" id="sp-time-${i}" value="${s.time}"></div>
+        <div><label class="form-label">ชื่อช่วง</label><input class="form-input" id="sp-phase-${i}" value="${s.phase}"></div>
+      </div>
+      <div class="form-row" style="margin-top:8px"><label class="form-label">กิจกรรม</label><input class="form-input" id="sp-act-${i}" value="${s.activity}"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px">
+        <div><label class="form-label">อุปกรณ์</label><input class="form-input" id="sp-eq-${i}" value="${s.equipment}"></div>
+        <div><label class="form-label">Coaching Cue</label><input class="form-input" id="sp-cue-${i}" value="${s.cue}"></div>
+      </div>
+    </div>`).join('');
+  openModal('แก้ไข Session Plan', rows,
+    `<button class="btn btn-secondary" onclick="closeModal()">ยกเลิก</button>
+     <button class="btn btn-primary" onclick="saveSessionPlan()">💾 บันทึก</button>`);
+}
+function saveSessionPlan() {
+  STATE.sessionPlan.forEach((s,i)=>{
+    s.time = document.getElementById(`sp-time-${i}`).value;
+    s.phase = document.getElementById(`sp-phase-${i}`).value;
+    s.activity = document.getElementById(`sp-act-${i}`).value;
+    s.equipment = document.getElementById(`sp-eq-${i}`).value;
+    s.cue = document.getElementById(`sp-cue-${i}`).value;
+  });
+  renderSessionPlan(); closeModal(); toast('✅ บันทึก Session Plan สำเร็จ','success');
+}
+
+// ── Tips ────────────────────────────────────
+function renderTips() {
+  document.getElementById('tips-grid').innerHTML = STATE.tips.map((t,i)=>`
+    <div style="padding:12px;background:var(--card);border-radius:10px;border:1px solid var(--border);font-size:13px;position:relative">
+      <strong style="color:var(--amber)">${t.title}</strong><br>
+      <span style="color:var(--gray)">${t.body}</span>
+    </div>`).join('');
+}
+function editTips() {
+  if(!canEdit('editProgram')) { toast('ไม่มีสิทธิ์แก้ไข','error'); return; }
+  const rows = STATE.tips.map((t,i)=>`
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:8px">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div><label class="form-label">หัวข้อ</label><input class="form-input" id="tip-title-${i}" value="${t.title}"></div>
+        <div style="display:flex;align-items:flex-end"><button class="btn btn-danger btn-sm" onclick="deleteTip(${i})">🗑️</button></div>
+      </div>
+      <div class="form-row" style="margin-top:8px"><label class="form-label">เนื้อหา</label><input class="form-input" id="tip-body-${i}" value="${t.body}"></div>
+    </div>`).join('');
+  openModal('แก้ไข Tips', rows +
+    `<button class="btn btn-secondary btn-sm" onclick="addTipRow()">+ เพิ่ม Tip</button>`,
+    `<button class="btn btn-secondary" onclick="closeModal()">ยกเลิก</button>
+     <button class="btn btn-primary" onclick="saveTips()">💾 บันทึก</button>`);
+}
+function addTipRow() {
+  STATE.tips.push({title:'New Tip',body:'คำอธิบาย'});
+  editTips();
+}
+function deleteTip(i) { STATE.tips.splice(i,1); editTips(); }
+function saveTips() {
+  STATE.tips.forEach((t,i)=>{
+    t.title = document.getElementById(`tip-title-${i}`).value;
+    t.body  = document.getElementById(`tip-body-${i}`).value;
+  });
+  renderTips(); closeModal(); toast('✅ บันทึก Tips สำเร็จ','success');
+}
+
+// ══════════════════════════════════════════════
+//   COACHES
+// ══════════════════════════════════════════════
+const roleColors = {head:'var(--cyan)',senior:'var(--amber)',instructor:'var(--green)',assistant:'var(--purple)'};
+const roleLabels = {head:'Head Coach',senior:'Senior',instructor:'Instructor',assistant:'Assistant'};
+
+function renderCoaches() {
+  // Stats
+  const stats = document.getElementById('coach-stats');
+  const total = STATE.coaches.length;
+  const active = STATE.coaches.filter(c=>c.active).length;
+  stats.innerHTML = `
+    <div class="stat-card"><span class="stat-icon">🧑‍🏫</span><div class="stat-label">Total Coaches</div><div class="stat-val cyan">${total}</div><div class="stat-note">รวม Coach ทั้งหมด</div></div>
+    <div class="stat-card green"><span class="stat-icon">✅</span><div class="stat-label">Active</div><div class="stat-val green">${active}</div><div class="stat-note">ปฏิบัติงานอยู่</div></div>
+    <div class="stat-card amber"><span class="stat-icon">⭐</span><div class="stat-label">Head Coach</div><div class="stat-val amber">${STATE.coaches.filter(c=>c.role==='head').length}</div><div class="stat-note">Head Coach</div></div>
+    <div class="stat-card blue"><span class="stat-icon">🏊</span><div class="stat-label">Instructors</div><div class="stat-val">${STATE.coaches.filter(c=>c.role==='instructor'||c.role==='assistant').length}</div><div class="stat-note">Instructor / Assistant</div></div>`;
+
+  const c = document.getElementById('coaches-container');
+  c.innerHTML = STATE.coaches.map((coach,i)=>`
+    <div class="coach-card">
+      <div class="corner-badge" style="background:rgba(0,0,0,.3);color:${roleColors[coach.role]||'var(--cyan)'}">${roleLabels[coach.role]||coach.role}</div>
+      <div class="coach-avatar" style="background:linear-gradient(135deg,${roleColors[coach.role]||'var(--cyan)'}44,var(--navy2))">${coach.emoji}</div>
+      <div class="coach-name">${coach.name}</div>
+      <div class="coach-title">${coach.title}</div>
+      <div class="coach-meta">📞 ${coach.phone}</div>
+      <div class="coach-meta">✉️ ${coach.email}</div>
+      <div style="margin-top:8px">${coach.active?'<span class="chip green">Active</span>':'<span class="chip red">Inactive</span>'}</div>
+      <div class="coach-actions">
+        <button class="btn btn-secondary btn-sm" onclick="editCoach(${i})">✏️ แก้ไข</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteCoach(${i})">🗑️</button>
+      </div>
+    </div>`).join('');
+}
+
+function openCoachModal(i) {
+  if(!canEdit('editCoach')) { toast('ไม่มีสิทธิ์แก้ไข','error'); return; }
+  const isEdit = i!==undefined;
+  const coach = isEdit ? STATE.coaches[i] : {name:'',title:'',phone:'',email:'',role:'instructor',emoji:'🏊',active:true};
+  openModal(isEdit?'แก้ไข Coach':'เพิ่ม Coach ใหม่',`
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="form-row"><label class="form-label">ชื่อ Coach</label><input class="form-input" id="c-name" value="${coach.name}" placeholder="ชื่อ-นามสกุล"></div>
+      <div class="form-row"><label class="form-label">ตำแหน่ง</label><input class="form-input" id="c-title" value="${coach.title}" placeholder="เช่น Head Coach"></div>
+      <div class="form-row"><label class="form-label">เบอร์โทร</label><input class="form-input" id="c-phone" value="${coach.phone}"></div>
+      <div class="form-row"><label class="form-label">อีเมล</label><input class="form-input" id="c-email" value="${coach.email}"></div>
+      <div class="form-row"><label class="form-label">Role</label>
+        <select class="form-input form-select" id="c-role">
+          ${['head','senior','instructor','assistant'].map(r=>`<option value="${r}" ${coach.role===r?'selected':''}>${roleLabels[r]}</option>`).join('')}
+        </select></div>
+      <div class="form-row"><label class="form-label">Emoji Avatar</label><input class="form-input" id="c-emoji" value="${coach.emoji}" placeholder="🏊"></div>
+    </div>
+    <div class="form-row"><label class="form-label">สถานะ</label>
+      <select class="form-input form-select" id="c-active">
+        <option value="1" ${coach.active?'selected':''}>Active</option>
+        <option value="0" ${!coach.active?'selected':''}>Inactive</option>
+      </select></div>`,
+    `<button class="btn btn-secondary" onclick="closeModal()">ยกเลิก</button>
+     <button class="btn btn-primary" onclick="saveCoach(${isEdit?i:'undefined'})">💾 บันทึก</button>`);
+}
+function editCoach(i) { openCoachModal(i); }
+function saveCoach(i) {
+  const data = {
+    name:  document.getElementById('c-name').value,
+    title: document.getElementById('c-title').value,
+    phone: document.getElementById('c-phone').value,
+    email: document.getElementById('c-email').value,
+    role:  document.getElementById('c-role').value,
+    emoji: document.getElementById('c-emoji').value||'🏊',
+    active:document.getElementById('c-active').value==='1',
+  };
+  if(i===undefined||i==='undefined') { data.id=Date.now(); STATE.coaches.push(data); }
+  else Object.assign(STATE.coaches[i], data);
+  renderCoaches(); closeModal(); toast('✅ บันทึก Coach สำเร็จ','success');
+}
+function deleteCoach(i) {
+  if(!canEdit('editCoach')) { toast('ไม่มีสิทธิ์แก้ไข','error'); return; }
+  if(!confirm('ต้องการลบ Coach นี้?')) return;
+  STATE.coaches.splice(i,1); renderCoaches(); toast('🗑️ ลบ Coach แล้ว');
+}
+
+// ══════════════════════════════════════════════
+//   STUDENTS
+// ══════════════════════════════════════════════
+const statusLabel = {pass:'✅ PASS',retry:'🔄 RETRY',fail:'❌ FAIL',active:'🏊 IN PROGRESS'};
+
+function renderStudents() {
+  const grid = document.getElementById('student-grid');
+  grid.innerHTML = STATE.students.map((s,i)=>`
+    <div class="student-card">
+      <button class="edit-btn" onclick="editStudent(${i})" title="แก้ไข">✏️</button>
+      <div class="student-name">${s.name}</div>
+      <div class="progress-row"><span class="progress-key">Freestyle</span>
+        <div class="progress-bar-wrap"><div class="progress-bar-fill${s.f>=85?' green':s.f>=70?' ':' amber'}" style="width:${s.f}%"></div></div>
+        <span class="progress-val">${s.f}%</span></div>
+      <div class="progress-row"><span class="progress-key">Backstroke</span>
+        <div class="progress-bar-wrap"><div class="progress-bar-fill${s.b>=85?' green':s.b>=70?' ':' amber'}" style="width:${s.b}%"></div></div>
+        <span class="progress-val">${s.b}%</span></div>
+      <div class="progress-row"><span class="progress-key">Final Score</span>
+        <div class="progress-bar-wrap"><div class="progress-bar-fill${s.final>=80?' green':' amber'}" style="width:${s.final}%"></div></div>
+        <span class="progress-val">${s.final}</span></div>
+      <div class="status-badge ${s.status}">${statusLabel[s.status]}</div>
+    </div>`).join('');
+}
+
+function openStudentModal(i) {
+  if(!canEdit('editStudent')) { toast('ไม่มีสิทธิ์แก้ไข','error'); return; }
+  const isEdit = i!==undefined;
+  const s = isEdit ? STATE.students[i] : {name:'',f:0,b:0,final:0,status:'active'};
+  openModal(isEdit?'แก้ไขข้อมูลนักเรียน':'เพิ่มนักเรียน',`
+    <div class="form-row"><label class="form-label">ชื่อนักเรียน</label><input class="form-input" id="st-name" value="${s.name}" placeholder="ชื่อ (Nickname)"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+      <div class="form-row"><label class="form-label">Freestyle %</label><input class="form-input" id="st-f" type="number" min="0" max="100" value="${s.f}"></div>
+      <div class="form-row"><label class="form-label">Backstroke %</label><input class="form-input" id="st-b" type="number" min="0" max="100" value="${s.b}"></div>
+      <div class="form-row"><label class="form-label">Final Score</label><input class="form-input" id="st-final" type="number" min="0" max="100" value="${s.final}"></div>
+    </div>
+    <div class="form-row"><label class="form-label">สถานะ</label>
+      <select class="form-input form-select" id="st-status">
+        ${['pass','retry','fail','active'].map(st=>`<option value="${st}" ${s.status===st?'selected':''}>${statusLabel[st]}</option>`).join('')}
+      </select></div>`,
+    `${isEdit?`<button class="btn btn-danger" onclick="deleteStudent(${i})">🗑️ ลบ</button>`:''}
+     <button class="btn btn-secondary" onclick="closeModal()">ยกเลิก</button>
+     <button class="btn btn-primary" onclick="saveStudent(${isEdit?i:'undefined'})">💾 บันทึก</button>`);
+}
+function editStudent(i) { openStudentModal(i); }
+function saveStudent(i) {
+  const data = {
+    name:  document.getElementById('st-name').value,
+    f:     parseInt(document.getElementById('st-f').value)||0,
+    b:     parseInt(document.getElementById('st-b').value)||0,
+    final: parseInt(document.getElementById('st-final').value)||0,
+    status:document.getElementById('st-status').value,
+  };
+  if(i===undefined||i==='undefined') { data.id=Date.now(); STATE.students.push(data); STATE.attendance[data.id]={}; STATE.sessions.forEach(s=>STATE.attendance[data.id][s.num]='empty'); }
+  else Object.assign(STATE.students[i], data);
+  renderStudents(); closeModal(); toast('✅ บันทึกข้อมูลนักเรียนสำเร็จ','success');
+}
+function deleteStudent(i) {
+  if(!confirm('ต้องการลบนักเรียนนี้?')) return;
+  delete STATE.attendance[STATE.students[i].id];
+  STATE.students.splice(i,1);
+  renderStudents(); renderAttendance(); closeModal(); toast('🗑️ ลบนักเรียนแล้ว');
+}
+
+// ══════════════════════════════════════════════
+//   ATTENDANCE
+// ══════════════════════════════════════════════
+const attCycle = ['empty','present','absent','late'];
+const attSymbol = {present:'P',absent:'A',late:'L',empty:'—'};
+
+function renderAttendance() {
+  renderSessionDates();
+  renderAttGrid();
+  renderAttSummary();
+}
+
+function renderSessionDates() {
+  const row = document.getElementById('session-dates-row');
+  row.innerHTML = STATE.sessions.map((s,i)=>`
+    <div class="session-date-chip" onclick="editSessionDate(${i})" title="คลิกเพื่อแก้ไขวันที่">
+      <span style="font-size:10px;color:var(--gray)">S${s.num}</span>
+      <span>${formatDate(s.date)}</span>
+    </div>`).join('');
+}
+
+function editSessionDate(i) {
+  if(!canEdit('editAttendance')) { toast('ไม่มีสิทธิ์แก้ไข','error'); return; }
+  const s = STATE.sessions[i];
+  openModal(`แก้ไขวันที่ Session ${s.num}`,`
+    <div class="form-row"><label class="form-label">Session ${s.num} — ${s.topic}</label>
+      <input class="form-input" id="sd-date" type="date" value="${s.date}"></div>
+    <div class="form-row"><label class="form-label">หัวข้อ Session</label>
+      <input class="form-input" id="sd-topic" value="${s.topic}"></div>`,
+    `<button class="btn btn-secondary" onclick="closeModal()">ยกเลิก</button>
+     <button class="btn btn-primary" onclick="saveSessionDate(${i})">💾 บันทึก</button>`);
+}
+function saveSessionDate(i) {
+  STATE.sessions[i].date  = document.getElementById('sd-date').value;
+  STATE.sessions[i].topic = document.getElementById('sd-topic').value;
+  renderSessionDates(); renderAttGrid(); closeModal(); toast('✅ อัปเดตวันที่สำเร็จ','success');
+}
+
+function openAddSessionModal() {
+  if(!canEdit('editAttendance')) { toast('ไม่มีสิทธิ์แก้ไข','error'); return; }
+  const next = STATE.sessions.length+1;
+  openModal('เพิ่ม Session ใหม่',`
+    <div class="form-row"><label class="form-label">หมายเลข Session</label><input class="form-input" id="ns-num" type="number" value="${next}"></div>
+    <div class="form-row"><label class="form-label">วันที่</label><input class="form-input" id="ns-date" type="date"></div>
+    <div class="form-row"><label class="form-label">หัวข้อ</label><input class="form-input" id="ns-topic" placeholder="เช่น Water Confidence Day 1"></div>`,
+    `<button class="btn btn-secondary" onclick="closeModal()">ยกเลิก</button>
+     <button class="btn btn-primary" onclick="addSession()">💾 เพิ่ม</button>`);
+}
+function addSession() {
+  const num   = parseInt(document.getElementById('ns-num').value);
+  const date  = document.getElementById('ns-date').value;
+  const topic = document.getElementById('ns-topic').value;
+  if(!date||!topic) { toast('กรุณากรอกข้อมูลให้ครบ','error'); return; }
+  STATE.sessions.push({num,date,topic});
+  STATE.students.forEach(s=>{ if(!STATE.attendance[s.id]) STATE.attendance[s.id]={}; STATE.attendance[s.id][num]='empty'; });
+  renderAttendance(); closeModal(); toast('✅ เพิ่ม Session สำเร็จ','success');
+}
+
+function autoFillDates() {
+  if(!canEdit('editAttendance')) { toast('ไม่มีสิทธิ์แก้ไข','error'); return; }
+  openModal('Auto-fill วันที่',`
+    <div class="form-row"><label class="form-label">วันเริ่มต้น Session 1</label><input class="form-input" id="af-start" type="date"></div>
+    <div class="form-row"><label class="form-label">วันในสัปดาห์ที่สอน</label>
+      <select class="form-input form-select" id="af-dow">
+        <option value="2">จันทร์</option><option value="3">อังคาร</option>
+        <option value="4">พุธ</option><option value="5">พฤหัส</option>
+        <option value="6">ศุกร์</option><option value="0">เสาร์</option>
+        <option value="1">อาทิตย์</option>
+      </select></div>`,
+    `<button class="btn btn-secondary" onclick="closeModal()">ยกเลิก</button>
+     <button class="btn btn-primary" onclick="doAutoFill()">⚡ Generate</button>`);
+}
+function doAutoFill() {
+  const start = new Date(document.getElementById('af-start').value);
+  const dow = parseInt(document.getElementById('af-dow').value);
+  if(isNaN(start.getTime())) { toast('กรุณาเลือกวันที่','error'); return; }
+  let d = new Date(start);
+  while(d.getDay()!==dow) d.setDate(d.getDate()+1);
+  STATE.sessions.forEach(s=>{
+    s.date = d.toISOString().split('T')[0];
+    d.setDate(d.getDate()+7);
+  });
+  renderSessionDates(); renderAttGrid(); closeModal(); toast('✅ Auto-fill วันที่สำเร็จ','success');
+}
+
+function cycleAttendance(sid, snum) {
+  if(!canEdit('editAttendance')) { toast('ไม่มีสิทธิ์แก้ไข','error'); return; }
+  const cur = STATE.attendance[sid]?.[snum] || 'empty';
+  const next = attCycle[(attCycle.indexOf(cur)+1)%attCycle.length];
+  if(!STATE.attendance[sid]) STATE.attendance[sid]={};
+  STATE.attendance[sid][snum] = next;
+  renderAttGrid(); renderAttSummary();
+}
+
+function renderAttGrid() {
+  const container = document.getElementById('attendance-table');
+  const sessions = STATE.sessions;
+  const students = STATE.students;
+  const colW = 44;
+  const nameW = 140;
+  const totalW = nameW + sessions.length*(colW+2) + 10;
+
+  let html = `<div style="min-width:${totalW}px">`;
+  // Header
+  html += `<div style="display:grid;grid-template-columns:${nameW}px ${sessions.map(()=>colW+'px').join(' ')};gap:2px;margin-bottom:2px">`;
+  html += `<div class="att-cell header" style="justify-content:flex-start;padding-left:10px">นักเรียน</div>`;
+  sessions.forEach(s=>{
+    html += `<div class="att-cell header" style="flex-direction:column;height:46px;font-size:9px;gap:1px">
+      <span>S${s.num}</span>
+      <span style="color:var(--gray);font-size:8px">${formatDateShort(s.date)}</span>
+    </div>`;
+  });
+  html += '</div>';
+
+  // Rows
+  students.forEach(st=>{
+    html += `<div style="display:grid;grid-template-columns:${nameW}px ${sessions.map(()=>colW+'px').join(' ')};gap:2px;margin-bottom:2px">`;
+    html += `<div class="att-cell name-cell">${st.name.split('(')[0].trim()}</div>`;
+    sessions.forEach(s=>{
+      const status = STATE.attendance[st.id]?.[s.num]||'empty';
+      html += `<div class="att-cell ${status}" onclick="cycleAttendance(${st.id},${s.num})" title="${st.name} — Session ${s.num}">${attSymbol[status]}</div>`;
+    });
+    html += '</div>';
+  });
+  html += '</div>';
+  container.innerHTML = html;
+}
+
+function renderAttSummary() {
+  const students = STATE.students;
+  const sessions = STATE.sessions;
+  let totalPresent=0, totalAbsent=0, totalLate=0, total=0;
+  students.forEach(s=>{
+    sessions.forEach(sess=>{
+      const st = STATE.attendance[s.id]?.[sess.num]||'empty';
+      if(st!=='empty') { total++; }
+      if(st==='present') totalPresent++;
+      if(st==='absent')  totalAbsent++;
+      if(st==='late')    totalLate++;
+    });
+  });
+  const pct = total>0 ? Math.round((totalPresent/total)*100) : 0;
+  document.getElementById('att-summary').innerHTML = `
+    <div class="att-summary-item"><strong style="color:var(--green)">${totalPresent}</strong> Present</div>
+    <div class="att-summary-item"><strong style="color:var(--red)">${totalAbsent}</strong> Absent</div>
+    <div class="att-summary-item"><strong style="color:var(--amber)">${totalLate}</strong> Late</div>
+    <div class="att-summary-item"><strong style="color:var(--cyan)">${pct}%</strong> อัตราเข้าเรียน</div>
+    <div class="att-summary-item"><strong style="color:var(--gray)">${students.length}</strong> นักเรียน / <strong style="color:var(--gray)">${sessions.length}</strong> Sessions</div>`;
+}
+
+function exportAttendance() {
+  const rows = [['นักเรียน', ...STATE.sessions.map(s=>`S${s.num} (${s.date})`)]];
+  STATE.students.forEach(st=>{
+    rows.push([st.name, ...STATE.sessions.map(s=>attSymbol[STATE.attendance[st.id]?.[s.num]||'empty'])]);
+  });
+  const csv = rows.map(r=>r.join(',')).join('\n');
+  const blob = new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='attendance.csv'; a.click(); toast('📥 Export สำเร็จ','success');
+}
+
+function formatDate(d) {
+  if(!d) return '—';
+  const dt = new Date(d);
+  return dt.toLocaleDateString('th-TH',{day:'2-digit',month:'short',year:'2-digit'});
+}
+function formatDateShort(d) {
+  if(!d) return '—';
+  const dt = new Date(d);
+  return dt.toLocaleDateString('th-TH',{day:'2-digit',month:'2-digit'});
+}
+
+// ══════════════════════════════════════════════
+//   QC
+// ══════════════════════════════════════════════
+function renderQC() {
+  const list = document.getElementById('qc-list');
+  list.innerHTML = '';
+  STATE.qcItems.forEach((item,i)=>{
+    const div = document.createElement('div');
+    div.className = 'qc-item';
+    div.innerHTML = `<div class="qc-check" id="qcheck-${i}"></div>
+      <div class="qc-info">
+        <div class="qc-name qc-name-text" onclick="editQCItem(${i})">${item.name} <span style="font-size:10px;color:var(--cyan);cursor:pointer">✏️</span></div>
+        <div class="qc-desc">${item.desc}</div>
+      </div>
+      <div class="qc-score">${item.score} pts</div>`;
+    div.onclick = (e)=>{
+      if(e.target.closest('.qc-name')) return;
+      div.classList.toggle('checked');
+      div.querySelector('.qc-check').textContent = div.classList.contains('checked')?'✓':'';
+      updateQCScore();
+    };
+    list.appendChild(div);
+  });
+}
+function updateQCScore() {
+  const checked = document.querySelectorAll('.qc-item.checked').length;
+  const totalPts = STATE.qcItems.reduce((a,b)=>a+b.score,0);
+  const ptsPerItem = totalPts / STATE.qcItems.length;
+  const score = Math.round(checked * ptsPerItem);
+  document.getElementById('qc-score').textContent = score;
+  const badge = document.getElementById('qc-badge');
+  badge.textContent = score>=85?'✅ ผ่าน':score>0?'⚠️ ไม่ผ่าน':'— / 100';
+  badge.style.background = score>=85?'rgba(34,197,94,.13)':'rgba(239,68,68,.13)';
+  badge.style.color = score>=85?'var(--green)':'var(--red)';
+}
+function addQCItem() {
+  if(!canEdit('editQC')) { toast('ไม่มีสิทธิ์แก้ไข','error'); return; }
+  openModal('เพิ่มหัวข้อ QC',`
+    <div class="form-row"><label class="form-label">ชื่อหัวข้อ</label><input class="form-input" id="qc-nm" placeholder="เช่น Safety Protocol"></div>
+    <div class="form-row"><label class="form-label">คำอธิบาย</label><input class="form-input" id="qc-desc" placeholder="รายละเอียด"></div>
+    <div class="form-row"><label class="form-label">คะแนน</label><input class="form-input" id="qc-pts" type="number" value="20"></div>`,
+    `<button class="btn btn-secondary" onclick="closeModal()">ยกเลิก</button>
+     <button class="btn btn-primary" onclick="saveNewQCItem()">💾 เพิ่ม</button>`);
+}
+function saveNewQCItem() {
+  STATE.qcItems.push({name:document.getElementById('qc-nm').value,desc:document.getElementById('qc-desc').value,score:parseInt(document.getElementById('qc-pts').value)||20});
+  renderQC(); closeModal(); toast('✅ เพิ่มหัวข้อ QC สำเร็จ','success');
+}
+function editQCItem(i) {
+  if(!canEdit('editQC')) { toast('ไม่มีสิทธิ์แก้ไข','error'); return; }
+  const item = STATE.qcItems[i];
+  openModal('แก้ไขหัวข้อ QC',`
+    <div class="form-row"><label class="form-label">ชื่อหัวข้อ</label><input class="form-input" id="qce-nm" value="${item.name}"></div>
+    <div class="form-row"><label class="form-label">คำอธิบาย</label><input class="form-input" id="qce-desc" value="${item.desc}"></div>
+    <div class="form-row"><label class="form-label">คะแนน</label><input class="form-input" id="qce-pts" type="number" value="${item.score}"></div>`,
+    `<button class="btn btn-danger" onclick="deleteQCItem(${i})">🗑️ ลบ</button>
+     <button class="btn btn-secondary" onclick="closeModal()">ยกเลิก</button>
+     <button class="btn btn-primary" onclick="saveQCItem(${i})">💾 บันทึก</button>`);
+}
+function saveQCItem(i) {
+  STATE.qcItems[i] = {name:document.getElementById('qce-nm').value,desc:document.getElementById('qce-desc').value,score:parseInt(document.getElementById('qce-pts').value)||20};
+  renderQC(); closeModal(); toast('✅ บันทึกสำเร็จ','success');
+}
+function deleteQCItem(i) {
+  STATE.qcItems.splice(i,1); renderQC(); closeModal(); toast('🗑️ ลบหัวข้อแล้ว');
+}
+
+// ══════════════════════════════════════════════
+//   ASSESSMENT SKILLS
+// ══════════════════════════════════════════════
+function renderStars(container, skills) {
+  skills.forEach((s,si)=>{
+    const row = document.createElement('div');
+    row.className = 'skill-row';
+    const stars = Array.from({length:5},(_,i)=>
+      `<div class="star${i<s.score?' on':''}" onclick="setStar(this,${i+1})">${i+1}</div>`).join('');
+    row.innerHTML = `<div class="skill-name">${s.name}</div><div class="stars">${stars}</div><div class="skill-total mono">${s.score}/5</div>`;
+    container.appendChild(row);
+  });
+}
+function setStar(el, val) {
+  const row = el.closest('.skill-row');
+  row.querySelectorAll('.star').forEach((s,i)=>s.classList.toggle('on',i<val));
+  row.querySelector('.skill-total').textContent = val+'/5';
+}
+function renderRubric(id, items) {
+  const el = document.getElementById(id);
+  items.forEach(item=>{
+    const div = document.createElement('div');
+    div.className = 'rubric-item';
+    const pips = Array.from({length:5},()=>`<div class="score-pip"></div>`).join('');
+    div.innerHTML = `<div class="rubric-label">${item}</div><div class="score-bar">${pips}</div><div class="score-range">1 = Poor → 5 = Excellent</div>`;
+    el.appendChild(div);
+  });
+}
+
+// ══════════════════════════════════════════════
+//   CONTROL CENTER
+// ══════════════════════════════════════════════
+function renderControl() {
+  renderProgramInfo();
+  renderPermissions();
+  renderSysSettings();
+  updateCurrentUserDisplay();
+}
+
+function renderProgramInfo() {
+  document.getElementById('program-info-tbody').innerHTML = STATE.programInfo.map((row,i)=>`
+    <tr>
+      <td>${row.key}</td>
+      <td class="editable" onclick="inlineEdit(this,'pi-${i}')" data-key="pi-${i}">${row.val}</td>
+    </tr>`).join('');
+}
+function editProgramInfo() {
+  if(!canEdit('editProgram')) { toast('ไม่มีสิทธิ์แก้ไข','error'); return; }
+  const rows = STATE.programInfo.map((r,i)=>`
+    <div class="form-row">
+      <label class="form-label">${r.key}</label>
+      <input class="form-input" id="pi-modal-${i}" value="${r.val}">
+    </div>`).join('');
+  openModal('แก้ไขข้อมูลโปรแกรม', rows,
+    `<button class="btn btn-secondary" onclick="closeModal()">ยกเลิก</button>
+     <button class="btn btn-primary" onclick="saveProgramInfo()">💾 บันทึก</button>`);
+}
+function saveProgramInfo() {
+  STATE.programInfo.forEach((r,i)=>{ r.val = document.getElementById(`pi-modal-${i}`).value; });
+  renderProgramInfo(); closeModal(); toast('✅ บันทึกข้อมูลโปรแกรมสำเร็จ','success');
+  // update sidebar footer
+  const ageRow = STATE.programInfo.find(r=>r.key==='ช่วงอายุ');
+  const sessRow = STATE.programInfo.find(r=>r.key==='จำนวน Session');
+  if(ageRow&&sessRow) document.getElementById('sidebar-info').textContent = `Ages ${ageRow.val} · ${sessRow.val}`;
+}
+function inlineEdit(el, key) {
+  if(!canEdit('editProgram')) { toast('ไม่มีสิทธิ์แก้ไข','error'); return; }
+  const cur = el.textContent;
+  el.innerHTML = `<input class="inline-input" value="${cur}" onblur="saveInline(this,'${key}')" onkeydown="if(event.key==='Enter')this.blur()">`;
+  el.querySelector('input').focus();
+}
+function saveInline(input, key) {
+  const i = parseInt(key.split('-')[1]);
+  STATE.programInfo[i].val = input.value;
+  input.parentElement.textContent = input.value;
+  input.parentElement.className = 'editable';
+  input.parentElement.onclick = ()=>inlineEdit(input.parentElement, key);
+  toast('✅ บันทึกสำเร็จ','success');
+}
+
+function renderPermissions() {
+  const grid = document.getElementById('permission-grid');
+  const permKeys = [
+    {k:'editProgram',label:'แก้ไขโปรแกรม'},
+    {k:'editCoach',label:'จัดการ Coach'},
+    {k:'editStudent',label:'แก้ไขข้อมูลนักเรียน'},
+    {k:'editAttendance',label:'บันทึก Attendance'},
+    {k:'editQC',label:'แก้ไข QC'},
+    {k:'viewKPI',label:'ดู KPI'},
+  ];
+  grid.innerHTML = STATE.users.map((u,ui)=>`
+    <div class="perm-card">
+      <div class="perm-user">
+        <span style="font-size:18px">👤</span> ${u.name}
+        <span class="role-badge ${u.role}" style="margin-left:auto">${u.role==='admin'?'⚡ Admin':u.role==='coach'?'🏊 Coach':'👁️ Viewer'}</span>
+      </div>
+      ${permKeys.map(p=>`
+        <div class="perm-item">
+          <span class="perm-label">${p.label}</span>
+          <label class="toggle-wrap">
+            <input type="checkbox" ${u.perms[p.k]?'checked':''} onchange="togglePerm(${ui},'${p.k}',this.checked)" ${STATE.currentUser!=='Admin User'&&u.id!==STATE.users.find(x=>x.name===STATE.currentUser)?.id?'disabled':''}>
+            <span class="toggle-slider"></span>
+          </label>
+        </div>`).join('')}
+      <div style="margin-top:10px;display:flex;gap:6px">
+        <button class="btn btn-secondary btn-sm" onclick="editUserRole(${ui})">✏️ แก้ไข Role</button>
+        ${u.name!=='Admin User'?`<button class="btn btn-danger btn-sm" onclick="deleteUser(${ui})">🗑️</button>`:''}
+      </div>
+    </div>`).join('');
+}
+function togglePerm(ui, perm, val) {
+  STATE.users[ui].perms[perm] = val;
+  toast(`✅ อัปเดตสิทธิ์ ${STATE.users[ui].name} แล้ว`,'success');
+}
+function editUserRole(ui) {
+  const u = STATE.users[ui];
+  openModal(`แก้ไข Role — ${u.name}`,`
+    <div class="form-row"><label class="form-label">ชื่อ</label><input class="form-input" id="ur-name" value="${u.name}"></div>
+    <div class="form-row"><label class="form-label">Role</label>
+      <select class="form-input form-select" id="ur-role">
+        <option value="admin" ${u.role==='admin'?'selected':''}>⚡ Admin (สิทธิ์เต็ม)</option>
+        <option value="coach" ${u.role==='coach'?'selected':''}>🏊 Coach (แก้ไขนักเรียนได้)</option>
+        <option value="viewer" ${u.role==='viewer'?'selected':''}>👁️ Viewer (ดูอย่างเดียว)</option>
+      </select></div>`,
+    `<button class="btn btn-secondary" onclick="closeModal()">ยกเลิก</button>
+     <button class="btn btn-primary" onclick="saveUserRole(${ui})">💾 บันทึก</button>`);
+}
+function saveUserRole(ui) {
+  const u = STATE.users[ui];
+  u.name = document.getElementById('ur-name').value;
+  u.role = document.getElementById('ur-role').value;
+  // Auto-set permissions based on role
+  if(u.role==='admin') Object.keys(u.perms).forEach(k=>u.perms[k]=true);
+  else if(u.role==='viewer') Object.keys(u.perms).forEach(k=>u.perms[k]=false); u.perms.viewKPI=true;
+  renderPermissions(); closeModal(); toast('✅ อัปเดต Role สำเร็จ','success');
+}
+function openAddUserModal() {
+  openModal('เพิ่ม User ใหม่',`
+    <div class="form-row"><label class="form-label">ชื่อ User</label><input class="form-input" id="nu-name" placeholder="ชื่อผู้ใช้"></div>
+    <div class="form-row"><label class="form-label">Role</label>
+      <select class="form-input form-select" id="nu-role">
+        <option value="admin">⚡ Admin</option>
+        <option value="coach" selected>🏊 Coach</option>
+        <option value="viewer">👁️ Viewer</option>
+      </select></div>`,
+    `<button class="btn btn-secondary" onclick="closeModal()">ยกเลิก</button>
+     <button class="btn btn-primary" onclick="saveNewUser()">💾 เพิ่ม</button>`);
+}
+function saveNewUser() {
+  const name = document.getElementById('nu-name').value;
+  const role = document.getElementById('nu-role').value;
+  if(!name) { toast('กรุณากรอกชื่อ','error'); return; }
+  const perms = {editProgram:false,editCoach:false,editStudent:false,editAttendance:false,editQC:false,viewKPI:false};
+  if(role==='admin') Object.keys(perms).forEach(k=>perms[k]=true);
+  else if(role==='coach') { perms.editStudent=true; perms.editAttendance=true; perms.editQC=true; perms.viewKPI=true; }
+  else { perms.viewKPI=true; }
+  STATE.users.push({id:Date.now(),name,role,perms});
+  renderPermissions(); closeModal(); toast('✅ เพิ่ม User สำเร็จ','success');
+}
+function deleteUser(ui) {
+  if(!confirm(`ต้องการลบ ${STATE.users[ui].name}?`)) return;
+  STATE.users.splice(ui,1); renderPermissions(); toast('🗑️ ลบ User แล้ว');
+}
+
+function switchRolePrompt() {
+  openModal('Switch Role / User',`
+    <div class="form-row"><label class="form-label">เลือก User</label>
+      <select class="form-input form-select" id="sw-user">
+        ${STATE.users.map(u=>`<option value="${u.name}" ${u.name===STATE.currentUser?'selected':''}>${u.name} (${u.role})</option>`).join('')}
+      </select></div>`,
+    `<button class="btn btn-secondary" onclick="closeModal()">ยกเลิก</button>
+     <button class="btn btn-primary" onclick="doSwitchRole()">🔄 Switch</button>`);
+}
+function doSwitchRole() {
+  STATE.currentUser = document.getElementById('sw-user').value;
+  const user = STATE.users.find(u=>u.name===STATE.currentUser);
+  STATE.currentRole = user?.role||'viewer';
+  updateCurrentUserDisplay();
+  renderPermissions(); closeModal();
+  toast(`✅ เปลี่ยนเป็น ${STATE.currentUser} (${STATE.currentRole})`,'success');
+}
+function updateCurrentUserDisplay() {
+  const user = STATE.users.find(u=>u.name===STATE.currentUser);
+  document.getElementById('sidebar-user').textContent = STATE.currentUser;
+  const rb = document.getElementById('sidebar-role-badge');
+  const roleMap = {admin:'⚡ Admin',coach:'🏊 Coach',viewer:'👁️ Viewer'};
+  rb.textContent = roleMap[STATE.currentRole]||STATE.currentRole;
+  rb.className = `role-badge ${STATE.currentRole}`;
+  document.getElementById('cc-current-user').textContent = STATE.currentUser;
+  const descMap = {admin:'สิทธิ์เต็ม — แก้ไขได้ทุกส่วน',coach:'แก้ไขข้อมูลนักเรียนและ Attendance ได้',viewer:'ดูข้อมูลอย่างเดียว'};
+  document.getElementById('cc-current-role-desc').textContent = descMap[STATE.currentRole]||'';
+  const rbd = document.getElementById('cc-role-badge-display');
+  rbd.textContent = roleMap[STATE.currentRole]||STATE.currentRole;
+  rbd.className = `role-badge ${STATE.currentRole}`;
+}
+
+function renderSysSettings() {
+  document.getElementById('sys-settings-tbody').innerHTML = STATE.sysSettings.map((s,i)=>`
+    <tr>
+      <td>${s.key}</td>
+      <td class="mono">${s.val}</td>
+      <td><button class="btn btn-secondary btn-sm" onclick="editSysSetting(${i})">✏️</button></td>
+    </tr>`).join('');
+}
+function editSysSetting(i) {
+  if(!canEdit('editProgram')) { toast('ไม่มีสิทธิ์แก้ไข','error'); return; }
+  const s = STATE.sysSettings[i];
+  openModal(`แก้ไข: ${s.key}`,`
+    <div class="form-row"><label class="form-label">${s.key}</label><input class="form-input" id="ss-val" value="${s.val}"></div>`,
+    `<button class="btn btn-secondary" onclick="closeModal()">ยกเลิก</button>
+     <button class="btn btn-primary" onclick="saveSysSetting(${i})">💾 บันทึก</button>`);
+}
+function saveSysSetting(i) {
+  STATE.sysSettings[i].val = document.getElementById('ss-val').value;
+  renderSysSettings(); closeModal(); toast('✅ บันทึกสำเร็จ','success');
+}
+
+// ══════════════════════════════════════════════
+//   CHARTS
+// ══════════════════════════════════════════════
+const chartOpts = {
+  responsive:true, maintainAspectRatio:false,
+  plugins:{ legend:{ labels:{ color:'#94A3B8', font:{family:'DM Sans',size:11}, boxWidth:11 } } }
+};
+new Chart(document.getElementById('chartTime'),{type:'doughnut',data:{labels:['Warm Up (5m)','Skill Review (5m)','Main Skill (20m)','Swim Practice (10m)','Assessment (5m)'],datasets:[{data:[5,5,20,10,5],backgroundColor:['#1A6FC4','#0D8A8F','#00C9D4','#22C55E','#FFB020'],borderWidth:0,hoverOffset:5}]},options:{...chartOpts,cutout:'65%'}});
+new Chart(document.getElementById('chartWeight'),{type:'doughnut',data:{labels:['Freestyle Technique (30%)','Backstroke Technique (30%)','Freestyle 25m (20%)','Backstroke 25m (20%)'],datasets:[{data:[30,30,20,20],backgroundColor:['#00C9D4','#1A6FC4','#22C55E','#FFB020'],borderWidth:0,hoverOffset:5}]},options:{...chartOpts,cutout:'65%'}});
+new Chart(document.getElementById('chartStudentKpi'),{type:'bar',data:{labels:['Water Safety','Freestyle 25m','Backstroke 25m','Final Assessment'],datasets:[{label:'Target (%)',data:[90,85,85,80],backgroundColor:['rgba(0,201,212,0.7)','rgba(34,197,94,0.7)','rgba(34,197,94,0.7)','rgba(255,176,32,0.7)'],borderRadius:5,borderSkipped:false}]},options:{...chartOpts,indexAxis:'y',scales:{x:{min:70,max:100,ticks:{color:'#94A3B8'},grid:{color:'rgba(255,255,255,0.05)'}},y:{ticks:{color:'#94A3B8'},grid:{display:false}}}}});
+new Chart(document.getElementById('chartInstrKpi'),{type:'radar',data:{labels:['Attendance\nRecord','Lesson\nReport','QC Score','Parent\nSatisfaction'],datasets:[{label:'Target',data:[100,100,85,90],backgroundColor:'rgba(0,201,212,0.13)',borderColor:'#00C9D4',pointBackgroundColor:'#00C9D4',borderWidth:2,pointRadius:3}]},options:{...chartOpts,scales:{r:{min:70,max:100,ticks:{color:'#94A3B8',backdropColor:'transparent'},grid:{color:'rgba(255,255,255,0.07)'},pointLabels:{color:'#94A3B8',font:{size:10}}}}}});
+
+// ══════════════════════════════════════════════
+//   INIT
+// ══════════════════════════════════════════════
+renderGoals();
+renderPhases();
+renderSessionPlan();
+renderTips();
+renderStudents();
+renderQC();
+renderStars(document.getElementById('baseline-skills'),[{name:'Water Confidence',score:0},{name:'Float (ลอยตัว)',score:0},{name:'Kick (การเตะ)',score:0},{name:'Breathing',score:0}]);
+renderStars(document.getElementById('midterm-skills'),[{name:'Front Float',score:0},{name:'Back Float',score:0},{name:'Flutter Kick',score:0},{name:'Freestyle Intro',score:0}]);
+renderRubric('rubric-freestyle',['Body Position','Breathing','Kick','Arm Action','Coordination']);
+renderRubric('rubric-backstroke',['Body Position','Kick','Arm Recovery','Rotation','Coordination']);
+updateCurrentUserDisplay();
+</script>
+</body>
+</html>
